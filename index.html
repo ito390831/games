@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>skgame — 親子で遊べる3つのミニゲーム</title>
-<meta name="description" content="スマホのブラウザでそのまま遊べる、親子向けのミニゲーム3本。どれが当たり？／タップしろ！／スペースドッジ。">
+<title>skgame — 親子で遊べる4つのミニゲーム</title>
+<meta name="description" content="スマホのブラウザでそのまま遊べる、親子向けのミニゲーム4本。どれが当たり？／タップしろ！／スペースドッジ／リズム駅伝。">
 <style>
   /* フォントはリポジトリ内に置き、Googleへ問い合わせない（使う文字だけに絞ったもの） */
   @font-face{font-family:'Anton';src:url('fonts/anton.woff2') format('woff2');font-display:swap;}
@@ -83,7 +83,8 @@
 
   /* ゲーム一覧 */
   .grid{display:grid;grid-template-columns:1fr;gap:16px;}
-  @media (min-width:700px){.grid{grid-template-columns:repeat(3,1fr);}}
+  @media (min-width:700px){.grid{grid-template-columns:repeat(2,1fr);}}
+  @media (min-width:1100px){.grid{grid-template-columns:repeat(4,1fr);}}
   .card{background:var(--limestone);border-radius:var(--r-card);padding:24px;}
   @media (min-width:900px){.card{padding:32px;}}
   .card .thumb{display:block;border-radius:24px;overflow:hidden;aspect-ratio:4/3;background:var(--pumice);}
@@ -139,7 +140,7 @@
   <div class="hero">
     <div class="wrap">
       <div class="play" aria-hidden="true">PLAY.</div>
-      <h1><span>親子で遊べる、</span><span>3つのミニゲーム。</span></h1>
+      <h1><span>親子で遊べる、</span><span>4つのミニゲーム。</span></h1>
       <p>スマホのブラウザでそのまま遊べます。ダウンロードもログインもいりません。</p>
       <a class="btn" href="#games">さっそく遊ぶ</a>
       <div class="hero-grid">
@@ -149,7 +150,7 @@
           <img src="img/sd-mars.webp" alt="" width="560" height="1212">
         </div>
         <div class="stats">
-          <div class="stat"><span>ゲーム</span><b>3本</b></div>
+          <div class="stat"><span>ゲーム</span><b>4本</b></div>
           <div class="stat"><span>料金</span><b>0円</b></div>
           <div class="stat"><span>1プレイ</span><b>30秒〜</b></div>
         </div>
@@ -182,6 +183,13 @@
           <span class="tag">よける</span>
           <p>ロケットを動かして、飛んでくるキャラをよけながら宇宙を旅しよう。</p>
           <div class="card-actions"><a class="ghost" href="space_dodge.html">遊ぶ →</a><a class="more" href="#space">くわしく</a></div>
+        </article>
+        <article class="card">
+          <a class="thumb" href="ekiden_game.html"><img src="img/ek-play.webp" alt="リズム駅伝のプレイ画面" width="560" height="1212" loading="lazy"></a>
+          <h3>リズム駅伝</h3>
+          <span class="tag">リズム</span>
+          <p>足音に合わせてタップ。5人でタスキをつないで、ゴールタイムを縮めよう。</p>
+          <div class="card-actions"><a class="ghost" href="ekiden_game.html">遊ぶ →</a><a class="more" href="#ekiden">くわしく</a></div>
         </article>
       </div>
     </div>
@@ -256,6 +264,29 @@
           <span class="mode"><b>ノーマル</b> どこまで行けるか勝負</span>
         </div>
         <a class="ghost" href="space_dodge.html">遊ぶ →</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="ekiden">
+    <div class="wrap feature flip">
+      <div class="shots">
+        <img src="img/ek-play.webp" alt="まちの中を走る1区の画面" width="560" height="1212" loading="lazy">
+        <img src="img/ek-relay.webp" alt="タスキ渡しのタイミングゲージの画面" width="560" height="1212" loading="lazy">
+      </div>
+      <div>
+        <h2>リズム駅伝</h2>
+        <p class="lead">リズムに乗って、タスキをつなげ。</p>
+        <ul class="points">
+          <li>足音のリズムに合わせてタップ。ぴったりが続くとどんどん速くなる</li>
+          <li>タスキ渡しもタイミングよくタップすると、タイムが縮む</li>
+          <li>まち・川ぞい・のぼり坂・くだり坂・ゴール前の5区間。テンポも変わる</li>
+        </ul>
+        <div class="modes">
+          <span class="mode"><b>イージー</b> ゆっくり・判定広め</span>
+          <span class="mode"><b>ノーマル</b> ベストタイムに挑戦</span>
+        </div>
+        <a class="ghost" href="ekiden_game.html">遊ぶ →</a>
       </div>
     </div>
   </section>
