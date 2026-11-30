@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>ドットファクトリー</title>
+<style>
+  /* フォントはリポジトリ内に置き、Googleへ問い合わせない（使う文字だけに絞ったもの）。
+     ドットが崩れないよう、文字の大きさは 16px と 32px だけを使う */
+  @font-face{font-family:'DotGothic16';src:url('fonts/dotgothic16.woff2') format('woff2');font-display:block;}
+  :root{
+    --k:#0b0b14;--n:#1c2340;--b:#2f5fd0;--c:#5fc8ff;--g:#2a9d4a;--l:#7ee05a;--y:#ffd23c;--o:#ff8a1f;
+    --r:#e8343c;--p:#ff7fb0;--w:#f4f4ec;--s:#b8bcc8;--d:#6a6e7c;--e:#3a3d4a;--t:#8a5a34;--u:#9a6ad0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;height:100dvh;overflow:hidden;background:var(--k);}
+  body{font-family:'DotGothic16',monospace;font-size:16px;line-height:24px;color:var(--w);
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;}
+  .big{font-size:32px;line-height:40px;}
+  #cv{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;}
+
+  /* ドット風のボタン（角を落とした4pxの枠） */
+  .pb{font:inherit;font-size:16px;line-height:24px;color:var(--w);background:var(--b);border:0;cursor:pointer;
+    padding:4px 12px;white-space:nowrap;
+    box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.18),
+      0 -4px 0 0 var(--k),0 4px 0 0 var(--k),-4px 0 0 0 var(--k),4px 0 0 0 var(--k);}
+  .pb:active{transform:translateY(4px);}
+  .pb.gray{background:var(--e);} .pb.green{background:var(--g);} .pb.red{background:var(--r);} .pb.orange{background:var(--o);color:var(--k);}
+
+  /* ===== プレイ中の表示 ===== */
+  #hud{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 8px 0;z-index:10;display:none;pointer-events:none;}
+  #hud.show{display:block;}
+  .row{display:flex;align-items:center;gap:8px;height:32px;}
+  #hud .pb{pointer-events:auto;padding:4px 8px;}
+  #dayVal{flex:1;text-align:center;white-space:nowrap;}
+  #scoreVal{color:var(--y);min-width:64px;text-align:right;}
+  #soundBtn.off{background:var(--e);color:var(--d);}
+  #stageBar{margin-top:8px;gap:4px;}
+  .chip{width:24px;height:24px;text-align:center;background:var(--e);color:var(--d);}
+  .chip.done{background:var(--g);color:var(--w);}
+  .chip.cur{background:var(--y);color:var(--k);}
+  #stageName{margin-left:8px;color:var(--y);white-space:nowrap;}
+
+  #bottom{position:fixed;left:0;right:0;bottom:0;padding:0 8px calc(8px + env(safe-area-inset-bottom));z-index:10;
+    display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:none;}
+  #bottom.show{display:flex;}
+  #hint{text-align:center;min-height:48px;display:flex;flex-direction:column;justify-content:flex-end;text-shadow:2px 2px 0 var(--k);}
+  #judgeRow{display:flex;gap:24px;height:56px;align-items:center;visibility:hidden;}
+  #judgeRow.show{visibility:visible;}
+  #judgeRow .pb{pointer-events:auto;font-size:32px;line-height:40px;padding:4px 24px;}
+
+  #pop{position:fixed;left:0;right:0;top:40%;text-align:center;z-index:20;pointer-events:none;opacity:0;
+    text-shadow:4px 4px 0 var(--k);}
+  #pop.show{opacity:1;}
+  #pop.good{color:var(--l);} #pop.bad{color:var(--r);} #pop.info{color:var(--y);}
+  #banner{position:fixed;left:0;right:0;top:30%;z-index:30;text-align:center;pointer-events:none;display:none;
+    background:var(--n);padding:16px 8px;box-shadow:0 -4px 0 var(--k),0 4px 0 var(--k);}
+  #banner.show{display:block;}
+  #banner .sub{color:var(--y);}
+
+  /* ===== スタート画面・結果画面 ===== */
+  .screen{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));text-align:center;
+    background:rgba(11,11,20,.82);overflow-y:auto;}
+  .screen.show{display:flex;}
+  .back-link{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;color:var(--w);text-decoration:none;
+    background:var(--e);padding:4px 8px;white-space:nowrap;}
+  .title{color:var(--y);text-shadow:4px 4px 0 var(--o);}
+  .ln{display:inline-block;white-space:nowrap;}
+  .rules{list-style:none;text-align:left;background:var(--n);padding:8px 12px;box-shadow:0 0 0 4px var(--e);}
+  .rules li{white-space:nowrap;}
+  .rules .no{display:inline-block;width:24px;text-align:center;background:var(--y);color:var(--k);margin-right:8px;}
+  .rules .note{color:var(--p);}
+  .record{color:var(--s);}
+  .settings{display:flex;gap:16px;}
+  .pb.toggle.on{background:var(--g);}
+  #rankVal{font-size:32px;line-height:40px;color:var(--y);}
+  .stats{display:flex;gap:8px;}
+  .stat{background:var(--n);padding:4px 8px;min-width:88px;box-shadow:0 0 0 4px var(--e);}
+  .stat .lb{color:var(--s);white-space:nowrap;}
+  #newRecord{color:var(--l);}
+  .btn-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="row">
+    <button class="pb gray" id="homeBtn" aria-label="タイトルへ">TOP</button>
+    <div id="dayVal"></div>
+    <div id="scoreVal">0</div>
+    <button class="pb gray" id="soundBtn" aria-label="音の切り替え"></button>
+  </div>
+  <div class="row" id="stageBar">
+    <div class="chip">1</div><div class="chip">2</div><div class="chip">3</div><div class="chip">4</div><div class="chip">5</div>
+    <div id="stageName"></div>
+  </div>
+</div>
+
+<div id="bottom">
+  <div id="hint"></div>
+  <div id="judgeRow">
+    <button class="pb green" id="okBtn">OK</button>
+    <button class="pb red" id="ngBtn">NG</button>
+  </div>
+</div>
+
+<div id="pop" class="big"></div>
+<div id="banner"></div>
+
+<div class="screen show" id="startScreen">
+  <a class="back-link" id="backLink" href="./" data-t="backList"></a>
+  <div class="title big" id="titleText"></div>
+  <div id="subText"></div>
+  <ul class="rules" id="rules"></ul>
+  <div class="record" id="recordLine"></div>
+  <button class="pb orange big" id="startBtn" data-t="start"></button>
+  <div class="settings">
+    <button class="pb gray toggle" id="soundToggle"></button>
+    <button class="pb gray toggle" id="kanaToggle"></button>
+  </div>
+</div>
+
+<div class="screen" id="resultScreen">
+  <div class="title big" id="resultTitle"></div>
+  <div>RANK</div>
+  <div id="rankVal">B</div>
+  <div class="big" id="finalScore">0</div>
+  <div id="newRecord" style="display:none"></div>
+  <div class="stats">
+    <div class="stat"><div class="lb" id="lbShip"></div><div id="stShip">0</div></div>
+    <div class="stat"><div class="lb" id="lbRate"></div><div id="stRate">0%</div></div>
+    <div class="stat"><div class="lb" id="lbMiss"></div><div id="stMiss">0</div></div>
+  </div>
+  <div class="record" id="bestLine"></div>
+  <div class="btn-row">
+    <button class="pb orange" id="nextBtn"></button>
+    <button class="pb gray" id="titleBtn"></button>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ===== 文言（[漢字, ひらがな]）。\n は改行位置 =====
+const TX = {
+  title:['ドット\nファクトリー','ドット\nファクトリー'],
+  sub:['タンクを作って 出荷しよう！','タンクを つくって しゅっか しよう！'],
+  start:['▷ スタート','▷ スタート'],
+  backList:['← ゲーム一覧','← ゲームいちらん'],
+  st_mold:['成形','かたとり'], st_weld:['溶着','くっつけ'], st_assy:['組み付け','くみつけ'],
+  st_insp:['検査','チェック'], st_ship:['出荷','しゅっか'],
+  r_mold:['ゲージが緑でタップ','みどりで タップ'],
+  r_weld:['光る所をタップ','ひかったら タップ'],
+  r_assy:['正しい部品をタップ','ぶひんを えらぶ'],
+  r_insp:['不良を見つけてNG','ふりょうは NG'],
+  r_ship:['荷台の上でタップ','にだいに つむ'],
+  r_note:['※ たまに機械の不調で\n不良が出る','※ たまに きかいの ふちょうで\nふりょうが でる'],
+  rec:['最高 {0}点 ／ {1}日目まで','さいこう {0}てん ／ {1}にちめ まで'],
+  soundOn:['音 ON','おと ON'], soundOff:['音 OFF','おと OFF'], snd:['音','おと'],
+  kanaOn:['ひらがな ON','ひらがな ON'], kanaOff:['ひらがな OFF','ひらがな OFF'],
+  day:['{0}日目 {1}/5','{0}にちめ {1}/5'],
+  dayStart:['{0}日目','{0}にちめ'], speedUp:['ラインが速くなる！','ラインが\nはやくなる！'], go:['スタート！','スタート！'],
+  h_mold:['ゲージが 緑の所で\nタップ！','ゲージが みどりの ところで\nタップ！'],
+  h_weld:['光っている所を\nタップ！','ひかっている ところを\nタップ！'],
+  h_assy:['{0}が 来たら\nタップ！','{0}が きたら\nタップ！'],
+  h_insp:['不良があれば NG\nなければ OK','ふりょうが あれば NG\nなければ OK'],
+  h_ship:['荷台の上に来たら\nタップ！','にだいの うえに きたら\nタップ！'],
+  p_cap:['キャップ','キャップ'], p_port:['ホースの口','ホースの くち'], p_sensor:['センサー','センサー'],
+  f_perfect:['ぴったり！','ぴったり！'], f_good:['OK！','OK！'], f_thin:['うすい…','うすい…'], f_burr:['はみ出し…','はみだし…'],
+  f_weld:['ばっちり！','ばっちり！'], f_gap:['すき間ができた…','すきまが できた…'],
+  f_part:['取り付けOK！','とりつけ OK！'], f_wrong:['部品ちがい…','ぶひん ちがい…'], f_late:['間に合わない…','まにあわない…'],
+  f_inspOk:['良品！','りょうひん！'], f_inspNg:['不良を見つけた！','ふりょうを\nみつけた！'],
+  f_miss:['見のがし…','みのがし…'], f_waste:['良品をすてた…','りょうひんを\nすてた…'],
+  f_load:['積んだ！','つんだ！'], f_drop:['落とした…','おとした…'],
+  dayEnd:['{0}日目 おわり','{0}にちめ おわり'],
+  lbShip:['出荷','しゅっか'], lbRate:['良品率','りょうひんりつ'], lbMiss:['見のがし','みのがし'],
+  unitShip:['{0}台','{0}だい'], unitMiss:['{0}件','{0}けん'],
+  newRec:['ハイスコア更新！','ハイスコア こうしん！'],
+  best:['ハイスコア：{0}点','ハイスコア：{0}てん'],
+  next:['▷ 次の日へ','▷ つぎの ひへ'], toTitle:['タイトルへ','タイトルへ'],
+  quitQ:['タイトルに戻りますか？','タイトルに もどる？'],
+};
+const STAGE_ORDER = ['mold', 'weld', 'assy', 'insp', 'ship'];
+
+// ===== 保存データ =====
+const STORE_KEY = 'dot_factory_v1';
+function loadStore() {
+  try {
+    const o = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+const store = loadStore();
+const num = v => (Number.isFinite(v) && v >= 0) ? Math.min(Math.floor(v), 999999) : 0;
+let soundOn = store.sound !== false;
+let kana = store.kana === true;
+
+// ===== ヘルパー =====
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+function t(k, ...a) { let s = TX[k][kana ? 1 : 0]; a.forEach((v, i) => { s = s.replace('{' + i + '}', v); }); return s; }
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+// \n で改行した行を<span>に（行の途中では改行しない）
+const L = s => String(s).split('\n').map(x => `<span class="ln">${esc(x)}</span>`).join('<br>');
+
+// ===== オーディオ（矩形波などで作る。外部ファイルなし） =====
+let audioCtx = null, noiseBuf = null;
+function ensureAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) { audioCtx = null; }
+  return audioCtx;
+}
+function tone(freq, dur, type = 'square', vol = 0.1, delay = 0, f2 = null) {
+  if (!soundOn) return;
+  const ctx = ensureAudio(); if (!ctx) return;
+  const t0 = ctx.currentTime + delay;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + dur);
+}
+function noise(dur, vol = 0.12) {
+  if (!soundOn) return;
+  const ctx = ensureAudio(); if (!ctx) return;
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = noiseBuf; g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+  s.connect(g).connect(ctx.destination); s.start(); s.stop(ctx.currentTime + dur);
+}
+const sTap = () => tone(660, 0.05);
+const sGood = () => [784, 1175].forEach((n, i) => tone(n, 0.08, 'square', 0.1, i * 0.07));
+const sPerfect = () => [784, 988, 1319].forEach((n, i) => tone(n, 0.08, 'square', 0.1, i * 0.06));
+const sBad = () => tone(220, 0.3, 'square', 0.12, 0, 110);
+const sSpark = () => { noise(0.15, 0.15); tone(1500, 0.05, 'square', 0.05); };
+const sDrop = () => tone(400, 0.25, 'triangle', 0.2, 0, 80);
+const sLoad = () => { tone(180, 0.08, 'square', 0.12); tone(523, 0.08, 'square', 0.1, 0.08); };
+const sDay = () => [523, 659, 784, 1047].forEach((n, i) => tone(n, 0.1, 'square', 0.1, i * 0.1));
+const sEnd = () => [784, 659, 784, 1047, 1319].forEach((n, i) => tone(n, 0.12, 'square', 0.1, i * 0.12));
+
+// ===== 画面（低解像度で描いて、整数倍に拡大する） =====
+const BASE_W = 160, BASE_H = 260, TOP_CSS = 88, BOTTOM_CSS = 120;
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = BASE_W, H = BASE_H, SC = 2, CSSK = 1, PT = 40, PB = 200;   // SC：1ドットの実ピクセル数、CSSK：1ドットのCSSピクセル数
+function layout() {
+  const dpr = window.devicePixelRatio || 1;
+  const vw = innerWidth, vh = innerHeight;
+  SC = Math.max(1, Math.floor(Math.min(vw * dpr / BASE_W, vh * dpr / BASE_H)));
+  W = Math.floor(vw * dpr / SC); H = Math.floor(vh * dpr / SC);
+  CSSK = SC / dpr;
+  cv.width = W; cv.height = H;
+  cv.style.width = (W * CSSK) + 'px'; cv.style.height = (H * CSSK) + 'px';
+  cv.style.left = Math.floor((vw - W * CSSK) / 2) + 'px'; cv.style.top = Math.floor((vh - H * CSSK) / 2) + 'px';
+  PT = Math.ceil(TOP_CSS / CSSK); PB = H - Math.ceil(BOTTOM_CSS / CSSK);
+  ctx.imageSmoothingEnabled = false;
+}
+// ドット座標 → 画面座標（テスト用）
+function toClient(x, y) { const r = cv.getBoundingClientRect(); return { x: r.left + (x + 0.5) * r.width / W, y: r.top + (y + 0.5) * r.height / H }; }
+
+// ===== 色とドット絵 =====
+const PAL = { K:'#0b0b14', N:'#1c2340', B:'#2f5fd0', C:'#5fc8ff', G:'#2a9d4a', L:'#7ee05a', Y:'#ffd23c', O:'#ff8a1f',
+  R:'#e8343c', P:'#ff7fb0', W:'#f4f4ec', S:'#b8bcc8', D:'#6a6e7c', E:'#3a3d4a', T:'#8a5a34', U:'#9a6ad0' };
+function R(c, x, y, w, h, col) { c.fillStyle = PAL[col] || col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function spr(c, map, x, y, z = 1) {
+  x = Math.round(x); y = Math.round(y);
+  map.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') R(c, x + i * z, y + j * z, z, z, row[i]); });
+}
+const PARTS = {
+  cap: ['..RRRR..', '.RRRRRR.', 'RRWRRRRR', 'RRRRRRRR', '.EEEEEE.', '.DDDDDD.'],
+  port: ['SSSS....', 'SWWSS...', 'SSSSSSB.', 'SSSSSSB.', 'SWWSS...', 'SSSS....'],
+  sensor: ['...KK...', '..KYYK..', '.YYYYYY.', '.YKYYKY.', '.YYYYYY.', '..DDDD..'],
+};
+const PART_KEYS = ['cap', 'port', 'sensor'];
+// タンク上の取り付け位置（タンク画像 64×48 の中の座標＝部品の中心）
+const SLOT = { cap: { x: 14, y: 3 }, sensor: { x: 34, y: 9 }, port: { x: 57, y: 30 } };
+const TW = 64, TH = 48, SEAM = 28;
+// 角を段々に落とした四角
+function rrect(c, x, y, w, h, col) {
+  const cut = [3, 2, 1];
+  for (let i = 0; i < h; i++) {
+    const k = i < 3 ? cut[i] : (i >= h - 3 ? cut[h - 1 - i] : 0);
+    R(c, x + k, y + i, w - 2 * k, 1, col);
+  }
+}
+const tankCv = document.createElement('canvas'); tankCv.width = TW; tankCv.height = TH;
+const tctx = tankCv.getContext('2d');
+// タンクの絵を作る（opts.size：成形中のふくらみ。1 でちょうど型どおり）
+function paintTank(tank, opts = {}) {
+  const c = tctx; c.clearRect(0, 0, TW, TH);
+  if (opts.size != null) {   // 成形中：ふくらんでいく途中の形
+    const f = opts.size, w = Math.max(4, Math.round(48 * f)), h = Math.max(8, Math.round(32 * (0.55 + 0.45 * f)));
+    const x = 28 - (w >> 1), y = 28 - (h >> 1);
+    rrect(c, x, y, w, h, 'E'); rrect(c, x + 1, y + 1, w - 2, h - 2, f > 1.08 ? 'S' : 'W');
+    return;
+  }
+  // 給油口
+  R(c, 9, 5, 10, 9, 'E'); R(c, 10, 6, 8, 8, 'W');
+  // 本体
+  rrect(c, 4, 12, 48, 32, 'E'); rrect(c, 5, 13, 46, 30, 'W');
+  R(c, 7, 40, 42, 2, 'S'); R(c, 48, 16, 2, 25, 'S'); R(c, 8, 15, 8, 1, 'S');
+  R(c, 20, 16, 1, 9, 'S'); R(c, 36, 16, 1, 9, 'S'); R(c, 20, 32, 1, 8, 'S'); R(c, 36, 32, 1, 8, 'S');
+  R(c, 5, SEAM, 46, 1, 'D');   // 合わせ目
+  for (const w of tank.welds) { R(c, w - 1, SEAM - 1, 3, 3, 'O'); R(c, w, SEAM, 1, 1, 'Y'); }
+  // 部品
+  for (const k of tank.need) {
+    const s = SLOT[k], p = tank.parts[k];
+    if (p) { const m = PARTS[p]; spr(c, m, s.x - 4, s.y - (m.length >> 1)); }
+    else if (tank.assyDone) { R(c, s.x - 2, s.y - 1, 4, 3, 'K'); }       // 付け忘れ：穴
+    else if (k === 'port') { R(c, 52, 29, 3, 3, 'D'); }                  // 取り付け前の台座
+    else { R(c, s.x - 2, s.y, 4, 2, 'D'); }
+  }
+  // 不良
+  for (const d of tank.defects) {
+    if (d.k === 'hole') { R(c, d.x - 1, d.y - 1, 4, 4, 'D'); R(c, d.x, d.y, 2, 2, 'K'); }
+    if (d.k === 'burr') {
+      for (const [x0, dir] of [[4, -1], [51, 1]]) for (let i = 0; i < 4; i++) R(c, x0 + dir * i, SEAM - 1 + (i % 2), 1, 2 - (i % 2), i % 2 ? 'D' : 'S');
+      R(c, 26, 11, 4, 1, 'S'); R(c, 27, 10, 2, 1, 'D');
+    }
+    if (d.k === 'gap') { R(c, d.x - 3, SEAM - 1, 7, 1, 'E'); R(c, d.x - 3, SEAM, 7, 1, 'K'); }
+  }
+}
+function drawTank(tank, x, y, z = 2, opts) { paintTank(tank, opts); ctx.drawImage(tankCv, Math.round(x), Math.round(y), TW * z, TH * z); }
+
+// 背景（工場のかべと床）
+function drawBg() {
+  R(ctx, 0, 0, W, H, 'N');
+  for (let y = 0; y < H; y += 16) R(ctx, 0, y, W, 1, '#222a4c');
+  for (let x = (W % 32) >> 1; x < W; x += 32) R(ctx, x, 0, 1, H, '#222a4c');
+  // 窓
+  for (let x = ((W % 48) >> 1) + 8; x + 24 < W; x += 48) { R(ctx, x, PT + 4, 24, 12, 'E'); R(ctx, x + 2, PT + 6, 20, 8, '#29407a'); R(ctx, x + 11, PT + 6, 2, 8, 'E'); }
+  R(ctx, 0, PB + 8, W, H - PB - 8, 'E');
+  for (let x = 0; x < W; x += 8) R(ctx, x, PB + 8, 4, 2, 'D');
+}
+// ベルトコンベア
+let beltPhase = 0;
+function drawBelt(y, moving) {
+  R(ctx, 0, y, W, 8, 'E'); R(ctx, 0, y, W, 1, 'S');
+  const off = Math.floor(beltPhase) % 8;
+  for (let x = -8 + off; x < W; x += 8) R(ctx, x, y + 3, 4, 2, moving ? 'D' : '#55596a');
+  for (let x = 8; x < W; x += 32) { R(ctx, x, y + 8, 4, 8, 'D'); }
+}
+
+// 火花・パーティクル（1ドット）
+const sparks = [];
+function burst(x, y, cols, n = 14, sp = 60) {
+  for (let i = 0; i < n; i++) { const a = rand(0, Math.PI * 2), v = rand(sp * 0.3, sp); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, life: rand(0.3, 0.7), c: pick(cols) }); }
+}
+function updSparks(dt) {
+  for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
+  for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].life <= 0) sparks.splice(i, 1);
+}
+function drawSparks() { for (const p of sparks) R(ctx, p.x, p.y, 1, 1, p.c); }
+
+// ===== ゲーム状態 =====
+const G = {
+  running: false, paused: false, gid: 0, day: 1, idx: 0, phase: 'title', st: null, tank: null,
+  score: 0, max: 0, stats: null, truck: null, last: 0, rafId: 0, sp: 1,
+};
+const speedOf = d => Math.min(1 + 0.12 * (d - 1), 1.8);
+const weldN = d => d >= 3 ? 5 : d === 2 ? 4 : 3;
+const partN = d => d >= 5 ? 3 : d >= 3 ? 2 : 1;
+const MACHINE_RATE = 0.25;
+function newTank() {
+  const need = PART_KEYS.slice().sort(() => Math.random() - 0.5).slice(0, partN(G.day));
+  return { defects: [], welds: [], parts: {}, need, assyDone: false, machine: Math.random() < MACHINE_RATE };
+}
+const tankX = () => Math.round(W / 2 - TW);   // 2倍で描いたときの左上
+// 組み付け・検査：部品表＋タンク＋コンベアをまとめて上下中央に
+const groupTop = () => Math.round(PT + Math.max(26, (PB - PT - TH * 2 - 30) / 2 + 10));
+const isBad = tk => tk.defects.length > 0;
+function addScore(v) { G.score = Math.max(0, G.score + v); renderHud(); }
+
+// ===== 表示 =====
+let popTimer = 0;
+function pop(text, cls) {
+  const el = $('pop'); el.className = 'big show ' + cls; el.innerHTML = L(text);
+  clearTimeout(popTimer); popTimer = setTimeout(() => { el.className = 'big'; }, 800);
+}
+let bannerTimer = 0;
+function banner(main, sub, ms) {
+  const b = $('banner'); b.innerHTML = `<div class="big">${L(main)}</div>` + (sub ? `<div class="sub">${L(sub)}</div>` : '');
+  b.classList.add('show'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), ms);
+}
+function setHint(s) { $('hint').innerHTML = s ? `<div>${L(s)}</div>` : ''; }
+function renderHud() {
+  $('dayVal').textContent = t('day', G.day, Math.min(G.idx + 1, 5));
+  $('scoreVal').textContent = String(G.score).padStart(4, '0');
+  const si = STAGE_ORDER.indexOf(G.phase);
+  document.querySelectorAll('.chip').forEach((c, i) => { c.className = 'chip' + (i === si ? ' cur' : i < si ? ' done' : ''); });
+  $('stageName').textContent = si >= 0 ? t('st_' + G.phase) : '';
+  $('soundBtn').textContent = t('snd'); $('soundBtn').classList.toggle('off', !soundOn);
+}
+
+// ===== 工程 =====
+// st.mode：enter（入ってくる）→ play（操作）→ after（結果表示）→ leave（出ていく）
+const STAGES = {};
+function beginStage(name) {
+  G.phase = name;
+  G.st = { mode: 'enter', t: 0, ox: STAGES[name].slide ? -W : 0 };
+  STAGES[name].init(G.st);
+  $('judgeRow').classList.remove('show');
+  setHint(STAGES[name].hint());
+  renderHud();
+}
+function finishStage(text, cls, after = 0.7) {
+  const st = G.st; st.mode = 'after'; st.t = 0; st.afterT = after;
+  if (text) pop(text, cls);
+}
+function nextStage() {
+  const i = STAGE_ORDER.indexOf(G.phase);
+  if (G.phase === 'insp' && G.st.ng) return nextTank();
+  if (i < STAGE_ORDER.length - 1) beginStage(STAGE_ORDER[i + 1]); else nextTank();
+}
+function nextTank() {
+  G.idx++;
+  if (G.idx >= 5) { endDay(); return; }
+  G.tank = newTank(); beginStage('mold');
+}
+
+// --- ① 成形：ゲージがちょうどいい所でタップ
+const BAND = [0.6, 0.86], PERFECT = [0.69, 0.79];
+const sizeOf = g => 0.26 + g;   // ゲージ → ふくらみ（0.74 でぴったり）
+STAGES.mold = {
+  hint: () => t('h_mold'),
+  init(st) { st.g = 0; st.wait = rand(0.5, 1.1); st.dur = 1.7 / G.sp; st.open = 1; },
+  update(st, dt) {
+    if (st.mode === 'enter') { st.open = 1 - ease(st.t / 0.45); if (st.t >= 0.45) { st.mode = 'play'; st.t = 0; } return; }
+    if (st.mode === 'play') {
+      st.open = 0;
+      if (st.t < st.wait) return;
+      st.g = clamp((st.t - st.wait) / st.dur, 0, 1);
+      if (st.g >= 1) this.judge(st);
+    }
+    if (st.mode === 'after') st.open = ease(st.t / 0.3);
+    if (st.mode === 'leave') st.open = 1;
+  },
+  tap(st) { if (st.mode === 'play' && st.t >= st.wait) this.judge(st); },
+  judge(st) {
+    const g = st.g, tk = G.tank; st.done = true; G.max += 30;
+    if (g >= PERFECT[0] && g <= PERFECT[1]) { addScore(30); sPerfect(); finishStage(t('f_perfect') + '\n+30', 'good'); }
+    else if (g >= BAND[0] && g <= BAND[1]) { addScore(20); sGood(); finishStage(t('f_good') + '\n+20', 'good'); }
+    else if (g < BAND[0]) { tk.defects.push({ k: 'hole', x: Math.round(rand(10, 44)), y: pick([Math.round(rand(16, 24)), Math.round(rand(32, 39))]) }); sBad(); finishStage(t('f_thin'), 'bad'); }
+    else { tk.defects.push({ k: 'burr' }); sBad(); finishStage(t('f_burr'), 'bad'); }
+    burst(W / 2, PT + (PB - PT) / 2, ['W', 'S', 'C'], 10);
+  },
+  draw(st) {
+    const tx = tankX(), ty = Math.round(PT + (PB - PT) / 2 - TH);
+    // 型の中身（ふくらみ中は形を、終わったら完成品を描く）
+    if (st.done) drawTank(G.tank, tx, ty);
+    else drawTank(G.tank, tx, ty, 2, { size: st.t < st.wait && st.mode === 'play' ? 0.05 : sizeOf(st.g) });
+    // 金型（左右から閉じる。中が見えるように枠だけ）
+    const cx = tx + 56, cy = ty + SEAM * 2, cw = 52, ch = 38, gap = Math.round(st.open * 40);
+    for (const s of [-1, 1]) {
+      const x = s < 0 ? cx - cw - gap - 6 : cx + gap;
+      R(ctx, x, cy - ch - 6, cw + 6, 6, 'D'); R(ctx, x, cy + ch, cw + 6, 6, 'D');
+      R(ctx, s < 0 ? x : x + cw, cy - ch - 6, 6, ch * 2 + 12, 'D');
+      R(ctx, x, cy - ch - 6, cw + 6, 1, 'S');
+      R(ctx, s < 0 ? x + 1 : x + cw + 1, cy - ch - 4, 1, ch * 2 + 8, 'S');
+    }
+    // パリソン（成形前のチューブ）
+    if (st.mode === 'enter') { const h = Math.round(ease(st.t / 0.45) * 50); R(ctx, cx - 3, cy - ch, 6, h, 'W'); }
+    // ゲージ
+    const gx = Math.min(W - 10, cx + 66), gh = 76, gy = cy - gh / 2;
+    R(ctx, gx - 1, gy - 1, 8, gh + 2, 'K');
+    R(ctx, gx, gy + gh * (1 - BAND[1]), 6, gh * (BAND[1] - BAND[0]), 'G');
+    R(ctx, gx, gy + gh * (1 - PERFECT[1]), 6, gh * (PERFECT[1] - PERFECT[0]), 'L');
+    const fh = Math.round(gh * st.g); R(ctx, gx + 2, gy + gh - fh, 2, fh, st.g > BAND[1] ? 'R' : 'Y');
+    R(ctx, gx - 3, gy + gh - fh, 12, 1, 'W');
+  },
+};
+
+// --- ② 溶着：光っている接合点を順にタップ
+STAGES.weld = {
+  slide: true,
+  hint: () => t('h_weld'),
+  init(st) {
+    const n = weldN(G.day);
+    st.pts = Array.from({ length: n }, (_, i) => ({ x: Math.round(10 + i * 36 / (n - 1)), s: 'idle' }));
+    st.order = st.pts.map((_, i) => i).sort(() => Math.random() - 0.5);
+    st.cur = 0; st.wt = 0; st.win = 1.4 / G.sp; st.miss = 0;
+  },
+  pos(p) { return { x: tankX() + p.x * 2 + 1, y: this.ty() + SEAM * 2 + 1 }; },
+  ty() { return Math.round(PT + (PB - PT) / 2 - TH); },
+  update(st, dt) {
+    if (st.mode !== 'play') return;
+    st.wt += dt;
+    if (st.wt > st.win) this.fail(st);
+  },
+  fail(st) {
+    const p = st.pts[st.order[st.cur]]; p.s = 'miss'; st.miss++;
+    G.tank.defects.push({ k: 'gap', x: p.x }); sBad(); this.advance(st);
+  },
+  advance(st) {
+    st.cur++; st.wt = 0;
+    if (st.cur >= st.pts.length) {
+      G.max += 10 * st.pts.length;
+      if (st.miss === 0) finishStage(t('f_weld'), 'good'); else finishStage(t('f_gap'), 'bad');
+    }
+  },
+  tap(st, x, y) {
+    if (st.mode !== 'play') return;
+    let hit = -1;
+    st.pts.forEach((p, i) => { if (p.s !== 'idle') return; const q = this.pos(p); if (Math.abs(q.x - x) <= 10 && Math.abs(q.y - y) <= 12) hit = (hit < 0 || i === st.order[st.cur]) ? i : hit; });
+    if (hit < 0) return;
+    if (hit === st.order[st.cur]) {
+      const p = st.pts[hit]; p.s = 'ok'; G.tank.welds.push(p.x); addScore(10); sSpark();
+      const q = this.pos(p); burst(q.x, q.y, ['Y', 'O', 'W'], 16, 70);
+      this.advance(st);
+    } else this.fail(st);   // 順番ちがい
+  },
+  draw(st) {
+    const ty = this.ty();
+    drawBelt(ty + TH * 2 - 6, st.mode === 'enter' || st.mode === 'leave');
+    drawTank(G.tank, tankX() + st.ox, ty);
+    if (st.mode !== 'play') return;
+    st.pts.forEach((p, i) => {
+      if (p.s !== 'idle') return;
+      const q = this.pos(p);
+      if (i === st.order[st.cur]) {
+        const r = Math.round(3 + 8 * (1 - st.wt / st.win)), blink = Math.floor(st.t * 8) % 2;
+        R(ctx, q.x - 2, q.y - 2, 5, 5, blink ? 'Y' : 'O');
+        R(ctx, q.x - r, q.y - r, r * 2 + 1, 1, 'Y'); R(ctx, q.x - r, q.y + r, r * 2 + 1, 1, 'Y');
+        R(ctx, q.x - r, q.y - r, 1, r * 2 + 1, 'Y'); R(ctx, q.x + r, q.y - r, 1, r * 2 + 1, 'Y');
+      } else R(ctx, q.x - 1, q.y - 1, 3, 3, 'D');
+    });
+  },
+};
+
+// --- ③ 組み付け：言われた部品が流れてきたらタップ
+const PART_TIMEOUT = 8;
+STAGES.assy = {
+  slide: true,
+  hint: () => t('h_assy', t('p_' + G.tank.need[G.st ? G.st.i || 0 : 0])),
+  init(st) { st.i = 0; st.items = []; st.spawn = 0; st.pt = 0; st.since = 0; st.fly = null; },
+  ty() { return groupTop(); },
+  beltY() { return this.ty() + TH * 2 + 6; },
+  update(st, dt) {
+    if (st.mode === 'enter' || st.mode === 'play') {
+      const spd = 34 * G.sp;
+      st.spawn -= dt;
+      if (st.spawn <= 0 && st.mode === 'play') {
+        const want = G.tank.need[st.i];
+        const type = (st.since >= 2 || Math.random() < 0.4) ? want : pick(PART_KEYS.filter(k => k !== want));
+        st.since = type === want ? 0 : st.since + 1;
+        st.items.push({ x: W + 8, type });
+        st.spawn = 0.9 / G.sp;
+      }
+      for (const it of st.items) it.x -= spd * dt;
+      st.items = st.items.filter(it => it.x > -20);
+    }
+    if (st.fly) {
+      st.fly.t += dt;
+      if (st.fly.t >= 0.25) { G.tank.parts[st.fly.slot] = st.fly.type; st.fly = null; this.advance(st); }
+    }
+    if (st.mode === 'play' && !st.fly) {
+      st.pt += dt;
+      if (st.pt > PART_TIMEOUT) { sBad(); pop(t('f_late'), 'bad'); this.advance(st); }
+    }
+  },
+  advance(st) {
+    st.i++; st.pt = 0; st.since = 0;
+    G.max += 20;
+    if (st.i >= G.tank.need.length) { G.tank.assyDone = true; st.mode = 'after'; st.t = 0; st.afterT = 0.7; }
+    else setHint(this.hint());
+  },
+  tap(st, x, y) {
+    if (st.mode !== 'play' || st.fly) return;
+    const by = this.beltY() - 12;
+    const it = st.items.find(it => Math.abs(it.x + 8 - x) <= 12 && Math.abs(by + 6 - y) <= 14);
+    if (!it) return;
+    st.items.splice(st.items.indexOf(it), 1);
+    const slot = G.tank.need[st.i];
+    if (it.type === slot) { addScore(20); sGood(); pop(t('f_part') + '\n+20', 'good'); }
+    else { G.tank.defects.push({ k: 'wrong', slot }); sBad(); pop(t('f_wrong'), 'bad'); }
+    st.fly = { type: it.type, slot, t: 0, x0: it.x, y0: by };
+  },
+  drawCard(st, list, cur) {
+    const x = 4, y = Math.max(PT + 2, groupTop() - 26);
+    R(ctx, x, y, 8 + list.length * 20, 20, 'K'); R(ctx, x + 1, y + 1, 6 + list.length * 20, 18, 'W');
+    list.forEach((k, i) => {
+      const bx = x + 4 + i * 20;
+      if (i === cur && Math.floor(performance.now() / 250) % 2) R(ctx, bx - 1, y + 2, 18, 16, 'Y');
+      spr(ctx, PARTS[k], bx, y + 4, 2);
+    });
+  },
+  draw(st) {
+    const ty = this.ty(), by = this.beltY();
+    drawTank(G.tank, tankX() + st.ox, ty);
+    drawBelt(by, true);
+    for (const it of st.items) spr(ctx, PARTS[it.type], it.x, by - 12, 2);
+    if (st.fly) {
+      const s = SLOT[st.fly.slot], k = ease(st.fly.t / 0.25);
+      const x1 = tankX() + s.x * 2 - 8, y1 = ty + s.y * 2 - 6;
+      spr(ctx, PARTS[st.fly.type], st.fly.x0 + (x1 - st.fly.x0) * k, st.fly.y0 + (y1 - st.fly.y0) * k, 2);
+    }
+    if (st.mode !== 'leave') this.drawCard(st, G.tank.need, st.i);
+  },
+};
+
+// --- ④ 検査：不良なら NG、なければ OK
+STAGES.insp = {
+  slide: true,
+  hint: () => t('h_insp'),
+  init(st) {
+    st.limit = Math.max(2.5, 5 / G.sp); st.ng = false; st.drop = 0;
+    const tk = G.tank;
+    if (tk.machine) {   // 機械の不調：作業がうまくいっても不良が出る
+      const k = pick(['hole', 'burr', 'gap']);
+      if (k === 'hole') tk.defects.push({ k, x: Math.round(rand(10, 44)), y: Math.round(rand(32, 39)) });
+      else if (k === 'gap') tk.defects.push({ k, x: Math.round(rand(12, 44)) });
+      else tk.defects.push({ k });
+    }
+    st.bad = isBad(tk);
+    G.max += 30 + (tk.machine ? 0 : 20);   // 機械の不調のタンクは出荷できないので、出荷の点は満点に入れない
+  },
+  ty() { return groupTop(); },
+  update(st, dt) {
+    if (st.mode === 'play' && !st.shown) { st.shown = true; $('judgeRow').classList.add('show'); }
+    if (st.mode === 'play' && st.t >= st.limit) this.judge(st, true);   // 時間切れ：そのまま流れる
+    if (st.ng && st.mode === 'after') st.drop += dt;
+  },
+  judge(st, ok) {
+    if (st.mode !== 'play') return;
+    $('judgeRow').classList.remove('show');
+    const s = G.stats;
+    if (!st.bad) s.good++;
+    if (ok && !st.bad) { addScore(30); sGood(); finishStage(t('f_inspOk') + '\n+30', 'good'); }
+    else if (!ok && st.bad) { addScore(30); sPerfect(); st.ng = true; finishStage(t('f_inspNg') + '\n+30', 'good', 0.9); }
+    else if (ok && st.bad) { addScore(-50); s.missed++; sBad(); finishStage(t('f_miss') + '\n-50', 'bad', 0.9); }
+    else { addScore(-20); s.wasted++; sBad(); st.ng = true; finishStage(t('f_waste') + '\n-20', 'bad', 0.9); }
+  },
+  draw(st) {
+    const ty = this.ty();
+    drawBelt(ty + TH * 2 - 6, st.mode === 'enter' || st.mode === 'leave');
+    // NG の箱
+    if (st.ng) { const bx = W / 2 - 24, by = PB - 18; R(ctx, bx, by, 48, 18, 'R'); R(ctx, bx + 2, by + 2, 44, 3, 'K'); }
+    drawTank(G.tank, tankX() + st.ox, ty + Math.round(st.drop * st.drop * 300));
+    if (st.mode === 'play' || st.mode === 'enter') {
+      STAGES.assy.drawCard(st, G.tank.need, -1);
+      const bw = TW * 2, f = st.mode === 'play' ? 1 - st.t / st.limit : 1;
+      R(ctx, tankX(), ty + TH * 2 + 6, bw, 4, 'K'); R(ctx, tankX(), ty + TH * 2 + 6, Math.round(bw * f), 4, f < 0.3 ? 'R' : 'Y');
+    }
+  },
+};
+
+// --- ⑤ 出荷：揺れる荷台の上に来たらタップ
+const BED_W = 52, SLOTS = [[-17, 0], [0, 0], [17, 0], [-9, 1], [9, 1]];
+STAGES.ship = {
+  hint: () => t('h_ship'),
+  init(st) { st.box = { x: W / 2, y: this.bedTop() - 58, vy: 0, s: 'hang' }; },
+  ground() { return PB - 2; },
+  bedTop() { return this.ground() - 16; },
+  update(st, dt) {
+    if (st.mode === 'enter') { if (st.t >= 0.3) { st.mode = 'play'; st.t = 0; } }
+    moveTruck(dt);
+    const b = st.box;
+    if (st.mode === 'play' && b.s === 'hang' && st.t > 7) this.tap(st);   // 待ちすぎたら自動で落とす
+    if (b.s === 'fall' || b.s === 'lost') {
+      b.vy += 900 * dt; b.y += b.vy * dt;
+      const tr = G.truck, n = G.stats.shipped;
+      if (b.s === 'fall' && n < SLOTS.length) {
+        const land = this.bedTop() - 12 * (SLOTS[n][1] + 1);
+        if (b.y + 12 >= land) {
+          if (Math.abs(b.x - tr.x) <= 18) {
+            G.stats.shipped++; if (st.badTank) G.stats.shippedBad++;
+            addScore(20); sLoad(); b.s = 'done'; finishStage(t('f_load') + '\n+20', 'good', 0.5);
+          } else b.s = 'lost';
+        }
+      }
+      if (b.s === 'lost' && b.y + 12 >= this.ground()) {
+        b.y = this.ground() - 4; b.s = 'crash'; G.stats.dropped++; addScore(-10); sDrop();
+        burst(b.x, b.y, ['T', 'O', 'Y'], 12); finishStage(t('f_drop') + '\n-10', 'bad', 0.7);
+      }
+    }
+  },
+  tap(st) {
+    if (st.mode !== 'play' || st.box.s !== 'hang') return;
+    st.box.s = 'fall'; st.badTank = isBad(G.tank); sTap();
+  },
+  draw(st) {
+    // クレーン
+    R(ctx, 0, PT + 4, W, 4, 'D'); R(ctx, 0, PT + 4, W, 1, 'S');
+    const b = st.box, cx = W / 2;
+    R(ctx, cx - 6, PT + 8, 12, 5, 'Y'); R(ctx, cx - 6, PT + 12, 12, 1, 'O');
+    if (b.s === 'hang') { R(ctx, cx, PT + 13, 1, b.y - PT - 13, 'S'); R(ctx, cx - 2, b.y - 2, 5, 2, 'S'); }
+    else R(ctx, cx - 1, PT + 13, 3, 4, 'S');
+    drawTruck();
+    if (b.s === 'crash') { R(ctx, b.x - 9, b.y, 18, 4, 'T'); R(ctx, b.x - 9, b.y, 18, 1, 'Y'); }
+    else if (b.s !== 'done') drawBox(b.x, b.y);
+  },
+};
+function drawBox(x, y) {
+  x = Math.round(x - 8); y = Math.round(y);
+  R(ctx, x, y, 16, 12, 'E'); R(ctx, x + 1, y + 1, 14, 10, 'T'); R(ctx, x + 7, y + 1, 2, 10, 'Y'); R(ctx, x + 1, y + 1, 14, 1, 'O');
+}
+function moveTruck(dt) {
+  const tr = G.truck, min = 30, max = W - 40;
+  if (tr.leaving) { tr.x += 120 * dt; return; }
+  tr.x += tr.dir * 40 * G.sp * dt;
+  if (tr.x > max) { tr.x = max; tr.dir = -1; }
+  if (tr.x < min) { tr.x = min; tr.dir = 1; }
+}
+function drawTruck() {
+  const tr = G.truck, g = STAGES.ship.ground(), x = Math.round(tr.x), top = STAGES.ship.bedTop();
+  // 荷台
+  R(ctx, x - BED_W / 2, top, BED_W, 4, 'D'); R(ctx, x - BED_W / 2, top, BED_W, 1, 'S');
+  R(ctx, x - BED_W / 2, top - 6, 2, 6, 'D');
+  // 運転席
+  R(ctx, x + BED_W / 2, top - 14, 16, 22, 'B'); R(ctx, x + BED_W / 2 + 6, top - 11, 8, 7, 'C'); R(ctx, x + BED_W / 2, top - 14, 16, 1, 'C');
+  R(ctx, x - BED_W / 2, top + 4, BED_W + 16, 4, 'E');
+  for (const wx of [x - 16, x + BED_W / 2 + 6]) { R(ctx, wx - 3, g - 8, 7, 7, 'K'); R(ctx, wx - 1, g - 6, 3, 3, 'S'); }
+  for (let i = 0; i < G.stats.shipped && i < SLOTS.length; i++) drawBox(x + SLOTS[i][0], top - 12 * (SLOTS[i][1] + 1));
+}
+
+// ===== 1日の流れ =====
+function startDay(day) {
+  G.gid++; G.day = day; G.sp = speedOf(day); G.idx = 0; G.score = 0; G.max = 0;
+  G.stats = { good: 0, missed: 0, wasted: 0, shipped: 0, shippedBad: 0, dropped: 0 };
+  G.truck = { x: W / 2, dir: 1, leaving: false };
+  G.tank = newTank(); G.running = true; G.paused = false;
+  sparks.length = 0;
+  $('startScreen').classList.remove('show'); $('resultScreen').classList.remove('show');
+  $('hud').classList.add('show'); $('bottom').classList.add('show');
+  G.phase = 'daystart'; G.st = { t: 0 }; setHint(''); renderHud();
+  banner(t('dayStart', day), day > 1 ? t('speedUp') : t('go'), 1300); sDay();
+}
+function endDay() {
+  G.phase = 'dayend'; G.st = { t: 0 }; G.truck.leaving = true; setHint(''); renderHud();
+  $('judgeRow').classList.remove('show');
+  banner(t('dayEnd', G.day), '', 1300);
+}
+function rankOf(score, max) { const r = max > 0 ? score / max : 0; return r >= 0.9 ? 'S' : r >= 0.7 ? 'A' : r >= 0.5 ? 'B' : 'C'; }
+function showResult() {
+  G.running = false; G.phase = 'result';
+  $('hud').classList.remove('show'); $('bottom').classList.remove('show');
+  const s = G.stats, rank = rankOf(G.score, G.max);
+  const best = num(store.best), isNew = G.score > best;
+  if (isNew) store.best = G.score;
+  store.bestDay = Math.max(num(store.bestDay), G.day);
+  saveStore();
+  G.result = { rank, score: G.score, max: G.max, shipped: s.shipped, rate: Math.round(s.good / 5 * 100), missed: s.missed };
+  $('resultTitle').innerHTML = L(t('dayEnd', G.day));
+  $('rankVal').textContent = rank;
+  $('finalScore').textContent = G.score;
+  $('newRecord').style.display = isNew ? '' : 'none'; $('newRecord').textContent = t('newRec');
+  $('lbShip').textContent = t('lbShip'); $('stShip').textContent = t('unitShip', s.shipped);
+  $('lbRate').textContent = t('lbRate'); $('stRate').textContent = G.result.rate + '%';
+  $('lbMiss').textContent = t('lbMiss'); $('stMiss').textContent = t('unitMiss', s.missed);
+  $('bestLine').textContent = t('best', num(store.best));
+  $('nextBtn').textContent = t('next'); $('titleBtn').textContent = t('toTitle');
+  $('resultScreen').classList.add('show'); sEnd();
+}
+function goTitle() {
+  G.gid++; G.running = false; G.phase = 'title';
+  $('hud').classList.remove('show'); $('bottom').classList.remove('show'); $('resultScreen').classList.remove('show');
+  $('banner').classList.remove('show'); $('pop').className = 'big';
+  renderStart(); $('startScreen').classList.add('show');
+}
+function startGame() { ensureAudio(); store.plays = num(store.plays) + 1; saveStore(); startDay(1); }
+
+// ===== メインループ =====
+function update(dt) {
+  beltPhase += dt * 24 * G.sp;
+  updSparks(dt);
+  if (!G.running) return;
+  const st = G.st; st.t += dt;
+  if (G.phase === 'daystart') { if (st.t >= 1.3) beginStage('mold'); return; }
+  if (G.phase === 'dayend') { moveTruck(dt); if (G.truck.x > W + 90 && st.t > 1.3) showResult(); return; }
+  const S = STAGES[G.phase];
+  if (st.mode === 'enter' && S.slide) {
+    st.ox = Math.round(-W * (1 - ease(st.t / 0.4)));
+    if (st.t >= 0.4) { st.mode = 'play'; st.t = 0; st.ox = 0; }
+  } else if (st.mode === 'enter' && G.phase !== 'mold' && G.phase !== 'ship') { st.mode = 'play'; st.t = 0; }
+  S.update(st, dt);
+  if (st.mode === 'after' && st.t >= st.afterT) { st.mode = 'leave'; st.t = 0; }
+  if (st.mode === 'leave') {
+    if (S.slide && !st.ng) st.ox = Math.round(W * ease(st.t / 0.35));
+    if (st.t >= 0.35) nextStage();
+  }
+}
+function draw() {
+  drawBg();
+  if (G.phase === 'title' || G.phase === 'result' || G.phase === 'daystart') {   // タイトル：コンベアをタンクが流れる
+    const y = Math.round(PT + (PB - PT) / 2 + 20);
+    drawBelt(y, true);
+    const demo = { defects: [], welds: [10, 28, 46], parts: { cap: 'cap', sensor: 'sensor', port: 'port' }, need: ['cap', 'sensor', 'port'], assyDone: true };
+    const span = TW + 24, off = Math.floor(beltPhase) % span;
+    for (let x = -span + off; x < W; x += span) drawTank(demo, x, y - TH + 2, 1);
+  } else if (G.phase === 'dayend') {
+    STAGES.ship.draw({ box: { s: 'done', x: 0, y: 0 } });
+  } else STAGES[G.phase].draw(G.st);
+  drawSparks();
+}
+function loop(ts) {
+  G.rafId = requestAnimationFrame(loop);
+  const dt = G.last ? Math.min((ts - G.last) / 1000, 0.05) : 0; G.last = ts;
+  if (!G.paused) update(dt);
+  draw();
+}
+
+// ===== 入力 =====
+function onTap(e) {
+  if (!G.running || G.paused) return;
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+  const S = STAGES[G.phase];
+  if (S && S.tap) S.tap(G.st, x, y);
+}
+
+// ===== スタート画面 =====
+function renderStart() {
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  $('titleText').innerHTML = L(t('title'));
+  $('subText').innerHTML = L(t('sub'));
+  $('rules').innerHTML = STAGE_ORDER.map((k, i) => `<li><span class="no">${i + 1}</span>${esc(t('st_' + k))}：${esc(t('r_' + k))}</li>`).join('')
+    + `<li class="note">${L(t('r_note'))}</li>`;
+  $('recordLine').textContent = t('rec', num(store.best), num(store.bestDay));
+  renderToggles();
+}
+function renderToggles() {
+  $('soundToggle').textContent = soundOn ? t('soundOn') : t('soundOff'); $('soundToggle').classList.toggle('on', soundOn);
+  $('kanaToggle').textContent = kana ? t('kanaOn') : t('kanaOff'); $('kanaToggle').classList.toggle('on', kana);
+  renderHud();
+}
+
+// ===== イベント =====
+cv.addEventListener('pointerdown', onTap);
+$('startBtn').addEventListener('click', startGame);
+$('nextBtn').addEventListener('click', () => startDay(G.day + 1));
+$('titleBtn').addEventListener('click', goTitle);
+$('okBtn').addEventListener('click', () => { if (G.phase === 'insp') STAGES.insp.judge(G.st, true); });
+$('ngBtn').addEventListener('click', () => { if (G.phase === 'insp') STAGES.insp.judge(G.st, false); });
+$('homeBtn').addEventListener('click', () => {
+  if (!G.running) return;
+  G.paused = true;
+  const ok = window.confirm(t('quitQ'));
+  G.paused = false; G.last = 0;
+  if (ok) goTitle();
+});
+function toggleSound() { soundOn = !soundOn; store.sound = soundOn; saveStore(); renderToggles(); if (soundOn) { ensureAudio(); sTap(); } }
+$('soundToggle').addEventListener('click', toggleSound);
+$('soundBtn').addEventListener('click', toggleSound);
+$('kanaToggle').addEventListener('click', () => { kana = !kana; store.kana = kana; saveStore(); renderStart(); });
+// 画面が裏に回ったら一時停止
+document.addEventListener('visibilitychange', () => { G.paused = document.hidden; G.last = 0; });
+window.addEventListener('resize', layout);
+
+// 初期化
+layout();
+renderStart();
+G.rafId = requestAnimationFrame(loop);
+</script>
+</body>
+</html>
