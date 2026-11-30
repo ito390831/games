@@ -171,7 +171,7 @@ const TX = {
   dayStart:['{0}日目','{0}にちめ'], speedUp:['ラインが速くなる！','ラインが\nはやくなる！'], go:['スタート！','スタート！'],
   h_mold:['ゲージが 緑の所で\nタップ！','ゲージが みどりの ところで\nタップ！'],
   h_weld:['光っている所を\nタップ！','ひかっている ところを\nタップ！'],
-  h_assy:['{0}が 来たら\nタップ！','{0}が きたら\nタップ！'],
+  h_assy:['カードと同じ{0}を\nタップ！','カードと おなじ {0}を\nタップ！'],
   h_insp:['不良があれば NG\nなければ OK','ふりょうが あれば NG\nなければ OK'],
   h_ship:['荷台の上に来たら\nタップ！','にだいの うえに きたら\nタップ！'],
   p_cap:['キャップ','キャップ'], p_port:['ホースの口','ホースの くち'], p_sensor:['センサー','センサー'],
@@ -285,22 +285,46 @@ function toClient(x, y) { const r = cv.getBoundingClientRect(); return { x: r.le
 const PAL = { K:'#0b0b14', N:'#1c2340', B:'#2f5fd0', C:'#5fc8ff', G:'#2a9d4a', L:'#7ee05a', Y:'#ffd23c', O:'#ff8a1f',
   R:'#e8343c', P:'#ff7fb0', W:'#f4f4ec', S:'#b8bcc8', D:'#6a6e7c', E:'#3a3d4a', T:'#8a5a34', U:'#f0c08c' };
 function R(c, x, y, w, h, col) { c.fillStyle = PAL[col] || col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
-function spr(c, map, x, y, z = 1) {
+function spr(c, map, x, y, z = 1, pal = null) {
   x = Math.round(x); y = Math.round(y);
-  map.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') R(c, x + i * z, y + j * z, z, z, row[i]); });
+  map.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') R(c, x + i * z, y + j * z, z, z, pal && pal[row[i]] ? pal[row[i]] : row[i]); });
 }
 const PARTS = {
   cap: ['..RRRR..', '.RRRRRR.', 'RRWRRRRR', 'RRRRRRRR', '.EEEEEE.', '.DDDDDD.'],
   port: ['SSSS....', 'SWWSS...', 'SSSSSSB.', 'SSSSSSB.', 'SWWSS...', 'SSSS....'],
-  sensor: ['...KK...', '..KYYK..', '.YYYYYY.', '.YKYYKY.', '.YYYYYY.', '..DDDD..'],
+  sensor: ['...KK...', '..KYYK..', '.YYYYYY.', '.YKYYKY.', '.YYYYYY.', '..K..K..'],
+  // 似ている部品（2日目から流れる）：キャップは色違い／ホースの口はL字／センサーはピン3本
+  cap2: ['..OOOO..', '.OOOOOO.', 'OOWOOOOO', 'OOOOOOOO', '.EEEEEE.', '.DDDDDD.'],
+  port2: ['.....BB.', '.....SS.', 'SSSS.SS.', 'SWWSSSS.', 'SWWSSSS.', 'SSSS....'],
+  sensor2: ['...KK...', '..KYYK..', '.YYYYYY.', '.YKYYKY.', '.YYYYYY.', '.K..K..K'],
 };
 const PART_KEYS = ['cap', 'port', 'sensor'];
+const SIMILAR = { cap: 'cap2', port: 'port2', sensor: 'sensor2' };
 // 視察に来る人（架空の人物）
+// キャラごとの色の組（昔のゲーム機のスプライトのように、キャラごとに少ない色の組を持つ）
+const VISITOR_PAL = {
+  boss: { a: '#f2d2b7', b: '#8cc8f0', c: '#3d5fa8', d: '#17191f', e: '#f2c230' },   // 帽子のマークだけ黄色の5色目
+  pres: { a: '#f2d2b7', b: '#525971', c: '#242a40', d: '#17191f' },
+};
 const VISITOR = {
-  boss: ['...YYYY...', '..YYYYYY..', '.YYYYYYYYY', '..UUUUUU..', '..UKUUKU..', '..UUUUUU..', '...UUUU...',
-    '..BBBBBB..', '.BBBBBBWW.', 'BBBBBBBWWS', 'BBBBBBBWWS', 'UBBBBBBUU.', '..BBBBBB..', '..BB..BB..', '..BB..BB..', '..BB..BB..', '.EEE..EEE.'],
-  pres: ['..SSSSSS..', '.SSSSSSSS.', '.SUUUUUUS.', '..UKUUKU..', '..UUUUUU..', '...UUUU...', '.EEEWWEEE.',
-    'EEEEWREEEE', 'EEEERREEEE', 'EEEEWREEEE', 'UEEEEEEEEU', '.EEEEEEEE.', '..EEEEEE..', '..EE..EE..', '..EE..EE..', '..EE..EE..', '.KKK..KKK.'],
+  // 監督者：水色の帽子に黄色のSのマーク（「どれが当たり？」のキャラの帽子）、作業着とバインダー。社長と同じ大きさ・描き方（色は VISITOR_PAL）
+  boss: ['.....bbbbbbbb.....', '...bbbbbbeebbbb...', '..bbbbbbebbbbbbb..', '..bbbbbbbebbbbbb..',
+    '..bbbbbeebbbbbbb..', '..cccccccccccccc..', '.bbbbbbbbbbbbbbbb.', '..ddaaaaaaaaaadd..',
+    '..daaaaaaaaaaaad..', '..aadddaaaadddaa..', '..aaaaaaaaaaaaaa..', '..aaaddaaaaddaaa..',
+    '.aaaaddaaaaddaaaa.', '.aaaaaaaaaaaaaaaa.', '..aaaaaaaaaaaaaa..', '..aaaadaaaadaaaa..',
+    '...aaaaddddaaaa...', '....aaaaaaaaaa....', '......aaaaaa......', '.......aaaa.......',
+    '.....cccbbccc.....', '....ccccbbcccc....', '...cccccccccccc...', '..cdccccccccccdc..',
+    '..cdcccccccdaaaad.', '..cdcccccccdaaaad.', '.acccccccccdaaaad.', '...cccccccccdddd..',
+    '...cccc....cccc...', '...cccc....cccc...', '...cccc....cccc...', '..dddd......dddd..'],
+  // 社長：「どれが当たり？」のイラストの頭を幅18ドット・4色にドット化し、目・眉・口を手直し。体は監督者と同じ立ちポーズ（色は VISITOR_PAL）
+  pres: ['.......ccdd.......', '....cccccccdd.....', '...bbcdddcdcc.....', '..cbcdddddddcddd..',
+    '..ccdddddddddcccd.', '.ccdbaabbaaabdcbc.', '.cdcaaaaaaaaabdccd', 'ccdbaaaaaaaaaaddcd',
+    'cdbaaaaaaaaaaacdcd', '.cadddaaaddddabddd', '.daaaaaaaaaaaabdd.', '.baaddaaaaddaabcb.',
+    '.aaaddaaaaddaaabab', '.aaaaaaabaaaaaaaab', '.baaacaaaaacaaaaa.', '..baaacccccaaabb..',
+    '..baaaaaaaaaaa....', '...baaaaaaaaab....', '....baaaaaabc.....', '.......aaaa.......',
+    '.....bbcaacbb.....', '....bbcaddacbb....', '...bbbcaddacbbb...', '..bcbbbbddbbbbcb..',
+    '..bcbbbbddbbbbcb..', '..bcbbbbbbbbbbcb..', '.abbbbbbbbbbbbbba.', '...bbbbbbbbbbbb...',
+    '...bbbb....bbbb...', '...bbbb....bbbb...', '...bbbb....bbbb...', '..dddd......dddd..'],
 };
 // タンク上の取り付け位置（タンク画像 64×48 の中の座標＝部品の中心）
 const SLOT = { cap: { x: 14, y: 3 }, sensor: { x: 34, y: 9 }, port: { x: 57, y: 30 } };
@@ -425,8 +449,6 @@ function startTank() {
   banner(t('ev_' + ev), t('ev_' + ev + 'Sub'), 1500); sEv(ev);
 }
 const tankX = () => Math.round(W / 2 - TW);   // 2倍で描いたときの左上
-// 組み付け・検査：部品表＋タンク＋コンベアをまとめて上下中央に
-const groupTop = () => Math.round(PT + Math.max(26, (PB - PT - TH * 2 - 30) / 2 + 10));
 const isBad = tk => tk.defects.length > 0;
 function addScore(v) { G.score = Math.max(0, G.score + v); renderHud(); }
 
@@ -595,21 +617,31 @@ STAGES.assy = {
   slide: true,
   hint: () => t('h_assy', t('p_' + G.tank.need[G.st ? G.st.i || 0 : 0])),
   init(st) { st.i = 0; st.items = []; st.spawn = 0; st.pt = 0; st.since = 0; st.fly = null; },
-  ty() { return groupTop(); },
-  beltY() { return this.ty() + TH * 2 + 6; },
+  // 部品は4倍で表示（入らない画面では2倍）。部品カード→タンク→コンベアの順に縦に並べる
+  lay() {
+    const h = PB - PT, z = h >= 170 ? 4 : 2, cardH = 6 * z + 8, gap = z === 4 ? 114 : TH * 2 + 6;
+    const total = cardH + 2 + gap + 16, cardY = Math.round(PT + 2 + Math.max(0, (h - 2 - total) / 2));
+    const ty = cardY + cardH + 2;
+    return { z, cardY, cardH, ty, by: ty + gap };
+  },
+  ty() { return this.lay().ty; },
+  beltY() { return this.lay().by; },
+  itemCenter(it) { const l = this.lay(); return { x: it.x + 4 * l.z, y: l.by - 3 * l.z }; },
   update(st, dt) {
     if (st.mode === 'enter' || st.mode === 'play') {
       const spd = 34 * G.sp;
       st.spawn -= dt;
       if (st.spawn <= 0 && st.mode === 'play') {
-        const want = G.tank.need[st.i];
-        const type = (st.since >= 2 || Math.random() < 0.4) ? want : pick(PART_KEYS.filter(k => k !== want));
+        const want = G.tank.need[st.i], r = Math.random();
+        const sim = G.day >= 2 ? Math.min(0.25 + 0.05 * (G.day - 2), 0.4) : 0;   // 似ている部品の割合（2日目から、日ごとに増える）
+        const others = PART_KEYS.filter(k => k !== want).flatMap(k => G.day >= 2 ? [k, SIMILAR[k]] : [k]);
+        const type = (st.since >= 2 || r < 0.38) ? want : r < 0.38 + sim ? SIMILAR[want] : pick(others);
         st.since = type === want ? 0 : st.since + 1;
         st.items.push({ x: W + 8, type });
-        st.spawn = 0.9 / G.sp;
+        st.spawn = 1.25 / G.sp;   // 部品が重ならない間隔
       }
       for (const it of st.items) it.x -= spd * dt;
-      st.items = st.items.filter(it => it.x > -20);
+      st.items = st.items.filter(it => it.x > -8 * this.lay().z - 4);
     }
     if (st.fly) {
       st.fly.t += dt;
@@ -628,33 +660,33 @@ STAGES.assy = {
   },
   tap(st, x, y) {
     if (st.mode !== 'play' || st.fly) return;
-    const by = this.beltY() - 12;
-    const it = st.items.find(it => Math.abs(it.x + 8 - x) <= 12 && Math.abs(by + 6 - y) <= 14);
+    const z = this.lay().z;
+    const it = st.items.find(it => { const c = this.itemCenter(it); return Math.abs(c.x - x) <= 4 * z + 2 && Math.abs(c.y - y) <= 3 * z + 4; });
     if (!it) return;
     st.items.splice(st.items.indexOf(it), 1);
     const slot = G.tank.need[st.i];
     if (it.type === slot) { addScore(pts(20)); sGood(); pop(t('f_part') + '\n+' + pts(20), 'good'); }
     else { G.tank.defects.push({ k: 'wrong', slot }); sBad(); pop(t('f_wrong'), 'bad'); }
-    st.fly = { type: it.type, slot, t: 0, x0: it.x, y0: by };
+    st.fly = { type: it.type, slot, t: 0, x0: it.x, y0: this.beltY() - 6 * z, z };
   },
   drawCard(st, list, cur) {
-    const x = 4, y = Math.max(PT + 2, groupTop() - 26);
-    R(ctx, x, y, 8 + list.length * 20, 20, 'K'); R(ctx, x + 1, y + 1, 6 + list.length * 20, 18, 'W');
+    const l = this.lay(), z = l.z, x = 4, y = l.cardY, cw = 8 * z + 4;
+    R(ctx, x, y, 4 + list.length * cw, l.cardH, 'K'); R(ctx, x + 1, y + 1, 2 + list.length * cw, l.cardH - 2, 'W');
     list.forEach((k, i) => {
-      const bx = x + 4 + i * 20;
-      if (i === cur && Math.floor(performance.now() / 250) % 2) R(ctx, bx - 1, y + 2, 18, 16, 'Y');
-      spr(ctx, PARTS[k], bx, y + 4, 2);
+      const bx = x + 4 + i * cw;
+      if (i === cur && Math.floor(performance.now() / 250) % 2) R(ctx, bx - 2, y + 2, 8 * z + 4, l.cardH - 4, 'Y');
+      spr(ctx, PARTS[k], bx, y + 4, z);
     });
   },
   draw(st) {
-    const ty = this.ty(), by = this.beltY();
+    const l = this.lay(), ty = l.ty, by = l.by, z = l.z;
     drawTank(G.tank, tankX() + st.ox, ty);
     drawBelt(by, true);
-    for (const it of st.items) spr(ctx, PARTS[it.type], it.x, by - 12, 2);
-    if (st.fly) {
+    for (const it of st.items) spr(ctx, PARTS[it.type], it.x, by - 6 * z, z);
+    if (st.fly) {   // タンクへ飛んでいく（途中でタンク上の大きさ＝2倍に）
       const s = SLOT[st.fly.slot], k = ease(st.fly.t / 0.25);
       const x1 = tankX() + s.x * 2 - 8, y1 = ty + s.y * 2 - 6;
-      spr(ctx, PARTS[st.fly.type], st.fly.x0 + (x1 - st.fly.x0) * k, st.fly.y0 + (y1 - st.fly.y0) * k, 2);
+      spr(ctx, PARTS[st.fly.type], st.fly.x0 + (x1 - st.fly.x0) * k, st.fly.y0 + (y1 - st.fly.y0) * k, k < 0.5 ? st.fly.z : 2);
     }
     if (st.mode !== 'leave') this.drawCard(st, G.tank.need, st.i);
   },
@@ -896,10 +928,12 @@ function draw() {
   } else if (G.phase === 'dayend') {
     STAGES.ship.draw({ box: { s: 'done', x: 0, y: 0 } });
   } else if (G.phase === 'evstart') {   // 視察に来た人を大きく
-    const m = VISITOR[G.tank.ev], z = 3;
-    spr(ctx, m, W / 2 - 15, PB - m.length * z, z);
+    const m = VISITOR[G.tank.ev], r = cv.getBoundingClientRect(), bn = $('banner').getBoundingClientRect();
+    const top = bn.height ? Math.ceil((bn.bottom - r.top) * H / r.height) + 4 : PT;   // バナーの下から
+    const z = [3, 2, 1].find(k => PB - m.length * k >= top) || 1;   // バナーに重ならない一番大きい倍率
+    spr(ctx, m, W / 2 - Math.round(m[0].length * z / 2), PB - m.length * z, z, VISITOR_PAL[G.tank.ev]);
   } else {
-    if (G.tank && G.tank.ev) { const m = VISITOR[G.tank.ev]; spr(ctx, m, 2, PB + 4 - m.length, 1); }   // 画面の端で見ている
+    if (G.tank && G.tank.ev) { const m = VISITOR[G.tank.ev]; spr(ctx, m, 2, PB + 4 - m.length, 1, VISITOR_PAL[G.tank.ev]); }   // 画面の端で見ている
     STAGES[G.phase].draw(G.st);
   }
   drawSparks();
