@@ -85,7 +85,7 @@
   .rules{list-style:none;text-align:left;background:var(--n);padding:8px 12px;box-shadow:0 0 0 4px var(--e);}
   .rules li{white-space:nowrap;}
   .rules .no{display:inline-block;width:24px;text-align:center;background:var(--y);color:var(--k);margin-right:8px;}
-  .rules .note{color:var(--p);padding-left:24px;text-indent:-24px;}   /* 2行目を「※」の後ろにそろえる */
+  .rules .note{color:var(--p);}
   .record{color:var(--s);}
   .settings{display:flex;gap:16px;}
   .pb.toggle.on{background:var(--g);}
@@ -172,25 +172,25 @@ const TX = {
   st_mold:['成形','かたとり'], st_weld:['溶着','くっつけ'], st_assy:['組み付け','くみつけ'],
   st_insp:['検査','チェック'], st_ship:['出荷','しゅっか'],
   r_mold:['ゲージが緑でタップ','みどりで タップ'],
-  r_weld:['秒数だけ長押し','びょうすう だけ ながおし'],
-  r_assy:['正しい部品をタップ','ぶひんを えらぶ'],
+  r_weld:['秒数でストップ','じかんで ストップ'],
+  r_assy:['箱から部品をタップ','はこから えらぶ'],
   r_insp:['不良を見つけてNG','ふりょうは NG'],
   r_ship:['荷台の上でタップ','にだいに つむ'],
-  r_note:['※ たまに機械の不調で\n不良が出る','※ たまに きかいの ふちょうで\nふりょうが でる'],
+  r_note:['※ 機械の不調で不良が出ることも','※ きかいの ふちょうで ふりょうも'],
   rec:['最高 {0}点 ／ {1}日目まで','さいこう {0}てん ／ {1}にちめ まで'],
   soundOn:['音 ON','おと ON'], soundOff:['音 OFF','おと OFF'], snd:['音','おと'],
   kanaOn:['ひらがな ON','ひらがな ON'], kanaOff:['ひらがな OFF','ひらがな OFF'],
   day:['{0}日目 {1}/5','{0}にちめ {1}/5'],
   dayStart:['{0}日目','{0}にちめ'], speedUp:['ラインが速くなる！','ラインが\nはやくなる！'], go:['スタート！','スタート！'],
   h_mold:['ゲージが 緑の所で\nタップ！','ゲージが みどりの ところで\nタップ！'],
-  h_weld:['表示の秒数だけ\nボタンを長押し！','ひょうじの びょうすう だけ\nボタンを ながおし！'],
-  weldBtn:['溶着','くっつけ'], weldCall:['溶着時間 {0}秒','くっつける じかん\n{0}びょう'], f_weldNg:['溶着不良…','くっつかない…'], held:['{0}秒','{0}びょう'],
-  h_assy:['カードと同じ{0}を\nタップ！','カードと おなじ {0}を\nタップ！'],
+  h_weld:['スタートして\n条件の秒数でストップ！','スタートして\nじかんで ストップ！'],
+  wStart:['スタート','スタート'], wStop:['ストップ','ストップ'], weldCall:['溶着条件 {0}秒','くっつける じかん\n{0}びょう'], f_weldNg:['溶着不良…','くっつかない…'], held:['{0}秒','{0}びょう'],
+  h_assy:['カードと同じ{0}を\n箱からタップ！','カードと おなじ {0}を\nはこから タップ！'],
   h_insp:['不良があれば NG\nなければ OK','ふりょうが あれば NG\nなければ OK'],
   h_ship:['荷台の上に来たら\nタップ！','にだいの うえに きたら\nタップ！'],
   p_cap:['キャップ','キャップ'], p_port:['ホースの口','ホースの くち'], p_sensor:['センサー','センサー'],
   f_perfect:['ぴったり！','ぴったり！'], f_good:['OK！','OK！'], f_thin:['うすい…','うすい…'], f_burr:['バリが出た…','バリが でた…'],
-  f_part:['取り付けOK！','とりつけ OK！'], f_wrong:['部品ちがい…','ぶひん ちがい…'], f_late:['間に合わない…','まにあわない…'],
+  f_part:['取り付けOK！','とりつけ OK！'], f_wrong:['誤組み付け…','ぶひん ちがい…'], f_late:['欠品…','まにあわない…'],
   f_inspOk:['良品！','りょうひん！'],
   f_miss:['見のがし…','みのがし…'], f_waste:['良品をすてた…','りょうひんを\nすてた…'],
   f_load:['積んだ！','つんだ！'], f_drop:['落とした…','おとした…'],
@@ -204,7 +204,7 @@ const TX = {
   ev_boss:['監督者が見に来た！','かんとくしゃが\nみにきた！'], ev_bossSub:['判定がシビアに！ 得点×1.5','はんていが シビアに！ とくてん×1.5'],
   ev_pres:['社長が見に来た！','しゃちょうが\nみにきた！'], ev_presSub:['判定が激シビアに！ 得点×2','はんていが げきシビアに！ とくてん×2'],
   f_found:['見つけた！','みつけた！'], sample:['見本','みほん'],
-  dkHead:['不良：','ふりょう：'], dk_hole:['穴','あな'], dk_burr:['バリ','バリ'], dk_gap:['溶着不良','ようちゃく ふりょう'], dk_wrong:['部品ちがい','ぶひんちがい'], dk_nopart:['部品なし','ぶひんなし'],
+  dkHead:['不良：','ふりょう：'], dk_hole:['穴','あな'], dk_burr:['バリ','バリ'], dk_gap:['溶着不良','ようちゃく ふりょう'], dk_wrong:['誤組み付け','ぶひん ちがい'], dk_nopart:['欠品','ぶひん なし'],
   evc_boss:['シビア','シビア'], evc_pres:['激シビア','げきシビア'],
 };
 const STAGE_ORDER = ['mold', 'weld', 'assy', 'insp', 'ship'];
@@ -309,12 +309,16 @@ const PARTS = {
   // 似ている部品（2日目から流れる）：キャップは色違い／ホースの口はL字／センサーは赤いランプ（黒い目2つではない）
   cap2: ['..OOOO..', '.OOOOOO.', 'OOWOOOOO', 'OOOOOOOO', '.EEEEEE.', '.DDDDDD.'],
   port2: ['.....BB.', '.....SS.', 'SSSS.SS.', 'SWWSSSS.', 'SWWSSSS.', 'SSSS....'],
+  // 全く関係のない似た部品（正解にはならない。部品箱に混ざる）
+  cap3: ['..RRRR..', '.RWWWWR.', 'RRRRRRRR', 'RRRRRRRR', '.DDDDDD.', '.DDDDDD.'],
+  port3: ['SSSS....', 'SWWSS...', 'SSSSSSR.', 'SSSSSSR.', 'SWWSS...', 'SSSS....'],
+  sensor3: ['...KK...', '..KYYK..', '.YYYYYY.', '.YYBBYY.', '.YYYYYY.', '..D..D..'],
   sensor2: ['...KK...', '..KYYK..', '.YYYYYY.', '.YYRRYY.', '.YYYYYY.', '..D..D..'],
 };
 const PART_KEYS = ['cap', 'port', 'sensor'];
 const SIMILAR = { cap: 'cap2', port: 'port2', sensor: 'sensor2' };
 const reqOf = (tk, k) => (tk.req && tk.req[k]) || k;   // 今回の正解の部品（未設定ならいつもの部品）
-const OTHER = k => k.endsWith('2') ? k.slice(0, -1) : SIMILAR[k];   // 似ている側（いつもの⇔似ている）
+const BOX9 = ['cap', 'cap2', 'cap3', 'port', 'port2', 'port3', 'sensor', 'sensor2', 'sensor3'];   // 部品箱は常にこの9種類
 // 視察に来る人（架空の人物）
 // キャラごとの色の組（昔のゲーム機のスプライトのように、キャラごとに少ない色の組を持つ）
 const VISITOR_PAL = {
@@ -439,11 +443,11 @@ const weldN = d => d >= 3 ? 5 : d === 2 ? 4 : 3;
 const partN = d => d >= 5 ? 3 : d >= 3 ? 2 : 1;
 const MACHINE_RATE = 0.25;
 // 視察イベント：監督者（シビア）・社長（激シビア）。その1台の5工程すべてが対象
-// weld：溶着の許容幅（秒）
+// weld：溶着の許容幅（秒）、weldVis：針が見える時間（秒）、assy：製品が流れ去るまでの時間の倍率
 const EV = {
-  none: { band: 1, weld: 1, part: 8, insp: 1, ship: 18, mul: 1 },
-  boss: { band: 0.6, weld: 0.7, part: 6, insp: 0.75, ship: 12, mul: 1.5 },
-  pres: { band: 0.35, weld: 0.4, part: 4, insp: 0.55, ship: 8, mul: 2 },
+  none: { band: 1, weld: 0.3, weldVis: 1, assy: 1, insp: 1, ship: 18, mul: 1 },
+  boss: { band: 0.6, weld: 0.2, weldVis: 0.7, assy: 0.8, insp: 0.75, ship: 12, mul: 1.5 },
+  pres: { band: 0.35, weld: 0.15, weldVis: 0.5, assy: 0.65, insp: 0.55, ship: 8, mul: 2 },
 };
 function rollEvent() {
   if (G.forceEv !== undefined) return G.forceEv;   // テスト用
@@ -574,107 +578,122 @@ STAGES.mold = {
 };
 
 // --- ② 溶着：光っている接合点を順にタップ
+// 小さな数字（メーターの目盛り用、3×5ドット）
+const DIG = { 0: ['###', '#.#', '#.#', '#.#', '###'], 1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['###', '..#', '###', '#..', '###'],
+  3: ['###', '..#', '###', '..#', '###'], 4: ['#.#', '#.#', '###', '..#', '..#'], 5: ['###', '#..', '###', '..#', '###'] };
 STAGES.weld = {
   slide: true,
   hint: () => t('h_weld'),
   init(st) {
-    st.target = 2 + Math.floor(Math.random() * 4);   // 2〜5秒
-    st.holding = false; st.hold = 0; st.done = false; st.fx = 0;
-    $('weldCall').innerHTML = L(t('weldCall', st.target));
-    $('weldBtn').textContent = t('weldBtn'); $('weldBtn').classList.remove('hold');
+    st.target = (15 + Math.floor(Math.random() * 21)) / 10;   // 溶着条件：1.5〜3.5秒（0.1秒刻み）
+    st.run = false; st.el = 0; st.done = false; st.fx = 0;
+    $('weldCall').innerHTML = L(t('weldCall', st.target.toFixed(1)));
+    $('weldBtn').textContent = t('wStart'); $('weldBtn').classList.remove('hold');
   },
   ty() { return Math.round(PT + (PB - PT) / 2 - TH); },
+  // メーター：0〜5秒。タンクの下（コンベアの下）に置く
+  meter() { const w = Math.min(W - 24, 130); return { x: Math.round(W / 2 - w / 2), y: this.ty() + TH * 2 + 14, w, h: 8 }; },
   update(st, dt) {
     if (st.mode === 'play' && !st.done) {
       $('weldRow').classList.add('show'); $('weldCall').classList.add('show');
-      if (st.holding) {   // 押している間：経過時間は見せない（火花と音だけ）
-        st.hold += dt; st.fx -= dt;
+      if (st.run) {
+        st.el += dt; st.fx -= dt;
         if (st.fx <= 0) { st.fx = 0.12; noise(0.08, 0.06); burst(tankX() + rand(10, 100), this.ty() + SEAM * 2 + 1, ['Y', 'O', 'W'], 4, 40); }
-      } else if (st.t > st.target + 5) this.judge(st);   // 押さないまま：溶着不良
+        if (st.el >= 5) this.judge(st);   // メーターの端まで：止めなかった
+      } else if (st.t > 6) this.judge(st);   // スタートしないまま：溶着不良
     } else { $('weldRow').classList.remove('show'); $('weldCall').classList.remove('show'); }
   },
-  press(st) { if (st.mode === 'play' && !st.done && !st.holding) { st.holding = true; st.hold = 0; st.fx = 0; $('weldBtn').classList.add('hold'); ensureAudio(); } },
-  release(st) { if (st.holding) { st.holding = false; $('weldBtn').classList.remove('hold'); this.judge(st); } },
+  button(st) {
+    if (st.mode !== 'play' || st.done) return;
+    if (!st.run) { st.run = true; st.el = 0; st.fx = 0; $('weldBtn').textContent = t('wStop'); $('weldBtn').classList.add('hold'); ensureAudio(); sTap(); }
+    else this.judge(st);
+  },
   judge(st) {
     if (st.done) return;
-    st.done = true; $('weldRow').classList.remove('show'); $('weldCall').classList.remove('show');
-    const tk = G.tank, diff = st.hold - st.target, tol = evOf().weld, held = t('held', st.hold.toFixed(1));
+    st.done = true; $('weldRow').classList.remove('show'); $('weldCall').classList.remove('show'); $('weldBtn').classList.remove('hold');
+    const tk = G.tank, diff = st.el - st.target, tol = evOf().weld, held = t('held', st.el.toFixed(1));
     const n = weldN(G.day), all = Array.from({ length: n }, (_, i) => Math.round(10 + i * 36 / (n - 1)));
     G.max += pts(50);
-    if (Math.abs(diff) <= Math.min(0.3, tol)) { tk.welds = all; addScore(pts(50)); sPerfect(); finishStage(t('f_perfect') + ' ' + held + '\n+' + pts(50), 'good', 0.9); }
-    else if (Math.abs(diff) <= tol) { tk.welds = all; addScore(pts(30)); sGood(); finishStage(t('f_good') + ' ' + held + '\n+' + pts(30), 'good', 0.9); }
-    else if (diff < 0) { tk.defects.push({ k: 'gap', x: 28 }); sBad(); finishStage(t('f_weldNg') + '\n' + held, 'bad', 0.9); }   // 短い：くっつかない
-    else { tk.welds = all; tk.defects.push({ k: 'burr' }); sBad(); finishStage(t('f_burr') + '\n' + held, 'bad', 0.9); }   // 長い：バリ
+    if (Math.abs(diff) <= Math.min(0.1, tol) + 1e-9) { tk.welds = all; addScore(pts(50)); sPerfect(); finishStage(t('f_perfect') + ' ' + held + '\n+' + pts(50), 'good', 1.0); }
+    else if (Math.abs(diff) <= tol + 1e-9) { tk.welds = all; addScore(pts(30)); sGood(); finishStage(t('f_good') + ' ' + held + '\n+' + pts(30), 'good', 1.0); }
+    else if (diff < 0) { tk.defects.push({ k: 'gap', x: 28 }); sBad(); finishStage(t('f_weldNg') + '\n' + held, 'bad', 1.0); }   // 短い：くっつかない
+    else { tk.welds = all; tk.defects.push({ k: 'burr' }); sBad(); finishStage(t('f_burr') + '\n' + held, 'bad', 1.0); }   // 長い：バリ
     burst(W / 2, this.ty() + SEAM * 2, ['Y', 'O', 'W'], 14, 70);
   },
   draw(st) {
     const ty = this.ty();
     drawBelt(ty + TH * 2 - 6, st.mode === 'enter' || st.mode === 'leave');
     drawTank(G.tank, tankX() + st.ox, ty);
-    if (st.holding) {   // 溶着ヘッドが合わせ目に当たって光る
-      const x = tankX() + 8, y = ty + SEAM * 2;
-      R(ctx, x, y - 1, 96, 3, Math.floor(st.hold * 10) % 2 ? 'Y' : 'O');
+    if (st.run && !st.done) {   // 溶着ヘッドが合わせ目に当たって光る
+      R(ctx, tankX() + 8, ty + SEAM * 2 - 1, 96, 3, Math.floor(st.el * 10) % 2 ? 'Y' : 'O');
       R(ctx, W / 2 - 14, ty - 6, 28, 6, 'D'); R(ctx, W / 2 - 2, ty, 4, SEAM * 2 - 2, 'S');
     }
+    if (st.mode === 'leave' || st.mode === 'enter') return;
+    // メーター
+    const m = this.meter(), px = v => m.x + Math.round(v / 5 * m.w), vis = evOf().weldVis;
+    R(ctx, m.x - 2, m.y - 2, m.w + 4, m.h + 4, 'K'); R(ctx, m.x, m.y, m.w, m.h, 'E');
+    for (let v = 0; v <= 5; v += 0.5) { const big = v % 1 === 0; R(ctx, px(v), m.y + (big ? 0 : 4), 1, big ? m.h : 4, 'S'); if (big) spr(ctx, DIG[v], px(v) - 1, m.y + m.h + 3, 1, { '#': 'S' }); }
+    R(ctx, px(st.target) - 1, m.y - 5, 3, 3, 'Y'); R(ctx, px(st.target), m.y - 2, 1, m.h + 2, 'Y');   // 条件の位置
+    if (!st.done) {
+      R(ctx, px(vis), m.y - 1, m.w - (px(vis) - m.x), m.h + 2, 'D');   // ブラインド（覆い）
+      for (let x = px(vis) + 1; x < m.x + m.w; x += 4) R(ctx, x, m.y + 1, 2, m.h - 2, 'E');
+      R(ctx, px(st.target), m.y - 2, 1, 2, 'Y');
+      if (st.el <= vis) R(ctx, px(st.el), m.y - 1, 2, m.h + 2, 'R');   // 針（覆いの手前だけ見える）
+    } else R(ctx, px(Math.min(st.el, 5)), m.y - 1, 2, m.h + 2, 'R');   // 止めた位置を見せる
   },
 };
 
 // --- ③ 組み付け：言われた部品が流れてきたらタップ
 STAGES.assy = {
-  slide: true,
   hint: () => t('h_assy', t('p_' + G.tank.need[G.st ? G.st.i || 0 : 0])),
-  init(st) { st.i = 0; st.items = []; st.spawn = 0; st.pt = 0; st.since = 0; st.fly = null; },
-  // 部品は4倍で表示（入らない画面では2倍）。部品カード→タンク→コンベアの順に縦に並べる
-  lay() {
-    const h = PB - PT, z = h >= 170 ? 4 : 2, cardH = 6 * z + 8, gap = z === 4 ? 114 : TH * 2 + 6;
-    const total = cardH + 2 + gap + 16, cardY = Math.round(PT + 2 + Math.max(0, (h - 2 - total) / 2));
-    const ty = cardY + cardH + 2;
-    return { z, cardY, cardH, ty, by: ty + gap };
+  init(st) {
+    st.i = 0; st.fly = null; st.fast = false; st.x = 0;
+    st.dur = (3 + 2.5 * G.tank.need.length) / G.sp * evOf().assy;   // 製品が流れ去るまでの時間
+    this.shuffle(st);
   },
-  ty() { return this.lay().ty; },
-  beltY() { return this.lay().by; },
-  itemCenter(it) { const l = this.lay(); return { x: it.x + 4 * l.z, y: l.by - 3 * l.z }; },
-  update(st, dt) {
-    if (st.mode === 'enter' || st.mode === 'play') {
-      const spd = 34 * G.sp;
-      st.spawn -= dt;
-      if (st.spawn <= 0 && st.mode === 'play') {
-        const slot = G.tank.need[st.i], want = reqOf(G.tank, slot), r = Math.random();
-        const sim = G.day >= 2 ? Math.min(0.25 + 0.05 * (G.day - 2), 0.4) : 0;   // 似ている部品の割合（2日目から、日ごとに増える）
-        const others = PART_KEYS.filter(k => k !== slot).flatMap(k => G.day >= 2 ? [k, SIMILAR[k]] : [k]);
-        const type = (st.since >= 2 || r < 0.38) ? want : r < 0.38 + sim ? OTHER(want) : pick(others);
-        st.since = type === want ? 0 : st.since + 1;
-        st.items.push({ x: W + 8, type });
-        st.spawn = 1.25 / G.sp;   // 部品が重ならない間隔
+  shuffle(st) { st.box = BOX9.slice().sort(() => Math.random() - 0.5); },   // 部品箱の並びは都度ランダム
+  // 部品カード → タンク（コンベア上を流れる）→ 部品箱（3×3）の順に縦に並べる。入らなければタンクや部品を小さく
+  lay() {
+    const h = PB - PT;
+    for (const [tz, z] of [[2, 4], [2, 3], [1, 4], [1, 2]]) {
+      const cardH = 6 * z + 8, cw = 8 * z + 6, chh = 6 * z + 6, boxH = chh * 3 + 4, beltOff = TH * tz - 3 * tz;
+      const total = cardH + 2 + beltOff + 16 + 2 + boxH + 2;   // 最後の +2 は部品箱の枠
+      if (total <= h - 2 || (tz === 1 && z === 2)) {
+        const cardY = Math.round(PT + 2 + Math.max(0, (h - 2 - total) / 2)), ty = cardY + cardH + 2, by = ty + beltOff;
+        const bw = cw * 3 + 4;
+        return { tz, z, cardY, cardH, ty, by, cw, chh, bx: Math.round(W / 2 - bw / 2), byy: by + 18, bw, boxH };
       }
-      for (const it of st.items) it.x -= spd * dt;
-      st.items = st.items.filter(it => it.x > -8 * this.lay().z - 4);
     }
-    if (st.fly) {
-      st.fly.t += dt;
-      if (st.fly.t >= 0.25) { G.tank.parts[st.fly.slot] = st.fly.type; st.fly = null; this.advance(st); }
-    }
-    if (st.mode === 'play' && !st.fly) {
-      st.pt += dt;
-      if (st.pt > evOf().part) { G.tank.defects.push({ k: 'nopart', slot: G.tank.need[st.i] }); sBad(); pop(t('f_late'), 'bad'); this.advance(st); }
+  },
+  tankPos(st) { const l = this.lay(), tw = TW * l.tz; return { x: Math.round(-tw / 2 + (W + tw / 2) * Math.min(1, st.x)), y: l.ty, tz: l.tz }; },
+  cell(k) { const l = this.lay(), c = k % 3, r = (k / 3) | 0; return { x: l.bx + 2 + c * l.cw, y: l.byy + 2 + r * l.chh, w: l.cw, h: l.chh }; },
+  update(st, dt) {
+    if (st.mode !== 'play' && st.mode !== 'enter') return;
+    st.x += dt / st.dur * (st.fast ? 4 : 1);   // 製品がコンベアを流れる（0→1で画面の外へ）
+    if (st.fly) { st.fly.t += dt; if (st.fly.t >= 0.25) { G.tank.parts[st.fly.slot] = st.fly.type; st.fly = null; this.advance(st); } }
+    if (st.x >= 1 && st.mode === 'play') {
+      if (st.fly) { G.tank.parts[st.fly.slot] = st.fly.type; st.fly = null; this.advance(st); }
+      if (st.i < G.tank.need.length) {   // 流れ去るまでに付けられなかった：欠品
+        while (st.i < G.tank.need.length) { G.tank.defects.push({ k: 'nopart', slot: G.tank.need[st.i] }); st.i++; G.max += pts(20); }
+        sBad(); pop(t('f_late'), 'bad');
+      }
+      G.tank.assyDone = true; st.mode = 'after'; st.t = 0; st.afterT = 0.5;
     }
   },
   advance(st) {
-    st.i++; st.pt = 0; st.since = 0;
+    st.i++;
     G.max += pts(20);
-    if (st.i >= G.tank.need.length) { G.tank.assyDone = true; st.mode = 'after'; st.t = 0; st.afterT = 0.7; }
-    else setHint(this.hint());
+    if (st.i >= G.tank.need.length) { G.tank.assyDone = true; st.fast = true; }   // 付け終わったら早送りで流す
+    else { this.shuffle(st); setHint(this.hint()); }
   },
   tap(st, x, y) {
-    if (st.mode !== 'play' || st.fly) return;
-    const z = this.lay().z;
-    const it = st.items.find(it => { const c = this.itemCenter(it); return Math.abs(c.x - x) <= 4 * z + 2 && Math.abs(c.y - y) <= 3 * z + 4; });
-    if (!it) return;
-    st.items.splice(st.items.indexOf(it), 1);
-    const slot = G.tank.need[st.i];
-    if (it.type === reqOf(G.tank, slot)) { addScore(pts(20)); sGood(); pop(t('f_part') + '\n+' + pts(20), 'good'); }
+    if (st.mode !== 'play' || st.fly || st.i >= G.tank.need.length) return;
+    const k = st.box.findIndex((_, k) => { const c = this.cell(k); return x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h; });
+    if (k < 0) return;
+    const type = st.box[k], slot = G.tank.need[st.i], c = this.cell(k);
+    if (type === reqOf(G.tank, slot)) { addScore(pts(20)); sGood(); pop(t('f_part') + '\n+' + pts(20), 'good'); }
     else { G.tank.defects.push({ k: 'wrong', slot }); sBad(); pop(t('f_wrong'), 'bad'); }
-    st.fly = { type: it.type, slot, t: 0, x0: it.x, y0: this.beltY() - 6 * z, z };
+    st.fly = { type, slot, t: 0, x0: c.x + 3, y0: c.y + 3, z: this.lay().z };
   },
   drawCard(st, list, cur) {
     const l = this.lay(), z = l.z, x = 4, y = l.cardY, cw = 8 * z + 4;
@@ -686,14 +705,16 @@ STAGES.assy = {
     });
   },
   draw(st) {
-    const l = this.lay(), ty = l.ty, by = l.by, z = l.z;
-    drawTank(G.tank, tankX() + st.ox, ty);
-    drawBelt(by, true);
-    for (const it of st.items) spr(ctx, PARTS[it.type], it.x, by - 6 * z, z);
-    if (st.fly) {   // タンクへ飛んでいく（途中でタンク上の大きさ＝2倍に）
-      const s = SLOT[st.fly.slot], k = ease(st.fly.t / 0.25);
-      const x1 = tankX() + s.x * 2 - 8, y1 = ty + s.y * 2 - 6;
-      spr(ctx, PARTS[st.fly.type], st.fly.x0 + (x1 - st.fly.x0) * k, st.fly.y0 + (y1 - st.fly.y0) * k, k < 0.5 ? st.fly.z : 2);
+    const l = this.lay(), tp = this.tankPos(st);
+    drawBelt(l.by, true);
+    drawTank(G.tank, tp.x, tp.y, tp.tz);
+    // 部品箱（幕の内）
+    R(ctx, l.bx - 2, l.byy - 2, l.bw + 4, l.boxH + 4, 'T'); R(ctx, l.bx, l.byy, l.bw, l.boxH, 'K');
+    st.box.forEach((k, i) => { const c = this.cell(i); R(ctx, c.x, c.y, c.w - 2, c.h - 2, 'E'); spr(ctx, PARTS[k], c.x + 2, c.y + 2, l.z); });
+    if (st.fly) {   // タンクへ飛んでいく（流れているタンクを追いかける）
+      const s = SLOT[st.fly.slot], k = ease(st.fly.t / 0.25), zz = k < 0.5 ? st.fly.z : tp.tz;
+      const x1 = tp.x + s.x * tp.tz - 4 * zz, y1 = tp.y + s.y * tp.tz - 3 * zz;
+      spr(ctx, PARTS[st.fly.type], st.fly.x0 + (x1 - st.fly.x0) * k, st.fly.y0 + (y1 - st.fly.y0) * k, zz);
     }
     if (st.mode !== 'leave') this.drawCard(st, G.tank.need.map(k => reqOf(G.tank, k)), st.i);
   },
@@ -940,7 +961,7 @@ function draw() {
     const z = [3, 2, 1].find(k => PB - m.length * k >= top) || 1;   // バナーに重ならない一番大きい倍率
     spr(ctx, m, W / 2 - Math.round(m[0].length * z / 2), PB - m.length * z, z, VISITOR_PAL[G.tank.ev]);
   } else {
-    if (G.tank && G.tank.ev) { const m = VISITOR[G.tank.ev]; spr(ctx, m, 2, PB + 4 - m.length, 1, VISITOR_PAL[G.tank.ev]); }   // 画面の端で見ている
+    if (G.tank && G.tank.ev) { const m = VISITOR[G.tank.ev]; spr(ctx, m, 2, H - 3 - m.length, 1, VISITOR_PAL[G.tank.ev]); }   // 画面の端で見ている
     STAGES[G.phase].draw(G.st);
   }
   drawSparks();
@@ -990,10 +1011,9 @@ cv.addEventListener('pointerdown', onTap);
 $('startBtn').addEventListener('click', startGame);
 $('nextBtn').addEventListener('click', () => startDay(G.day + 1));
 $('titleBtn').addEventListener('click', goTitle);
-// 溶着ボタン：押している間だけ溶着（指を離したら判定）
+// 溶着ボタン：1回目でスタート、2回目でストップ
 const wb = $('weldBtn');
-wb.addEventListener('pointerdown', e => { e.preventDefault(); try { wb.setPointerCapture(e.pointerId); } catch (_) {} if (G.phase === 'weld' && G.running && !G.paused) STAGES.weld.press(G.st); });
-for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) wb.addEventListener(ev, () => { if (G.phase === 'weld') STAGES.weld.release(G.st); });
+wb.addEventListener('pointerdown', e => { e.preventDefault(); if (G.phase === 'weld' && G.running && !G.paused) STAGES.weld.button(G.st); });
 wb.addEventListener('contextmenu', e => e.preventDefault());
 $('okBtn').addEventListener('click', () => { if (G.phase === 'insp') STAGES.insp.judge(G.st, true); });
 $('ngBtn').addEventListener('click', () => { if (G.phase === 'insp') STAGES.insp.judge(G.st, false); });
@@ -1009,7 +1029,7 @@ $('soundToggle').addEventListener('click', toggleSound);
 $('soundBtn').addEventListener('click', toggleSound);
 $('kanaToggle').addEventListener('click', () => { kana = !kana; store.kana = kana; saveStore(); renderStart(); });
 // 画面が裏に回ったら一時停止
-document.addEventListener('visibilitychange', () => { G.paused = document.hidden; G.last = 0; if (document.hidden && G.phase === 'weld') STAGES.weld.release(G.st); });   // 裏に回ったら離したことに
+document.addEventListener('visibilitychange', () => { G.paused = document.hidden; G.last = 0; });
 window.addEventListener('resize', layout);
 
 // 初期化
