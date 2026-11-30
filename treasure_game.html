@@ -386,6 +386,13 @@
     .overlay{padding:10px;}
     .chara-speech{font-size:10px;padding:2px 6px;}
   }
+  /* スタート画面の左上：紹介ページ（ゲーム一覧）へ戻るリンク */
+  .back-link{
+    position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:5;
+    padding:6px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.3);
+    color:#fff;font-family:'Kosugi Maru',sans-serif;font-size:12px;line-height:1.4;text-decoration:none;white-space:nowrap;
+  }
+  .back-link:active{transform:scale(.95);}
 </style>
 </head>
 <body data-scene="space">
@@ -423,6 +430,7 @@
 
 <!-- スタート画面 -->
 <div class="start-screen" id="startScreen">
+  <a class="back-link" id="backLink" href="./" data-t="backList"></a>
   <div class="start-title" data-t="titleBig">🎁<br>どれが当たり？</div>
   <div class="start-sub" data-t="sub">宝箱タップゲーム</div>
   <div class="mode-select" id="modeSelect">
@@ -521,6 +529,7 @@ const TX = {
   mParty:['みんなで','みんなで'], mPartyS:['2〜4人','2〜4にん'],
   players:['人数','にんずう'],
   start:['▶ スタート','▶ スタート'],
+  backList:['← ゲーム一覧','← ゲームいちらん'],
   r1:['👀 宝が入った箱をよく見てね','👀 たからが はいった はこを よく みてね'],
   r2e:['🐿 りすが箱をはこんで入れかえるよ','🐿 りすが はこを はこんで いれかえるよ'],
   r2n:['🔀 箱がシャッフルされるよ','🔀 はこが シャッフル されるよ'],

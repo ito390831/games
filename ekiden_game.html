@@ -127,7 +127,8 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:pan-y;
   }
   .screen.hide{display:none;}
-  #startScreen{background:linear-gradient(160deg,#0b4f8a,#1f7ac0 45%,#3ec96b 100%);}
+  #startScreen{background:linear-gradient(160deg,#0b4f8a,#1f7ac0 45%,#3ec96b 100%);padding-top:52px;}
+  @media (max-height:600px){#teamCanvas{height:60px;margin-bottom:2px;} #startScreen .game-sub{margin-bottom:8px;}}
   #pauseScreen,#resultScreen{background:rgba(5,0,20,.88);}
   #resultScreen:not(.hide){animation:fadeIn .4s;}
   @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
@@ -196,6 +197,13 @@
     #hud{gap:3px;padding:0 6px;}
     #hud .mid,#hud .side{gap:3px;}
   }
+  /* スタート画面の左上：紹介ページ（ゲーム一覧）へ戻るリンク */
+  .back-link{
+    position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:5;
+    padding:6px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.3);
+    color:#fff;font-family:'Kosugi Maru',sans-serif;font-size:12px;line-height:1.4;text-decoration:none;white-space:nowrap;
+  }
+  .back-link:active{transform:scale(.95);}
 </style>
 </head>
 <body>
@@ -235,6 +243,7 @@
 
 <!-- スタート画面 -->
 <div class="screen" id="startScreen">
+  <a class="back-link" id="backLink" href="./" data-t="backList"></a>
   <div class="game-title" data-t="title"></div>
   <div class="game-sub" id="subLine"></div>
   <div class="mode-select">
@@ -319,6 +328,7 @@ const TX = {
   mEasy:['イージー','イージー'], mEasyS:['ゆっくり','ゆっくり'],
   mNormal:['ノーマル','ノーマル'], mNormalS:['ふつう','ふつう'],
   start:['▶ スタート','▶ スタート'],
+  backList:['← ゲーム一覧','← ゲームいちらん'],
   r1:['🥁 足音のリズムに合わせて画面をタップ','🥁 あしおとの リズムに あわせて がめんを タップ'],
   r2:['⭐ ぴったりが続くと、どんどん速くなる','⭐ ぴったりが つづくと、どんどん はやくなる'],
   r3:['💨 ずれたり、たたき忘れると少し遅くなる','💨 ずれたり、たたきわすれると すこし おそくなる'],

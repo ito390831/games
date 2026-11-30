@@ -222,6 +222,13 @@
     .card .val{font-size:18px;}
     .icon-btn{width:36px;height:36px;font-size:16px;}
   }
+  /* スタート画面の左上：紹介ページ（ゲーム一覧）へ戻るリンク */
+  .back-link{
+    position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:5;
+    padding:6px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.3);
+    color:#fff;font-family:'Kosugi Maru',sans-serif;font-size:12px;line-height:1.4;text-decoration:none;white-space:nowrap;
+  }
+  .back-link:active{transform:scale(.95);}
 </style>
 </head>
 <body>
@@ -260,6 +267,7 @@
 
 <!-- スタート画面 -->
 <div id="startScreen">
+  <a class="back-link" id="backLink" href="./" data-t="backList"></a>
   <div class="game-title" data-t="title">👆 タップしろ！</div>
   <div class="game-sub" data-t="sub"></div>
   <div class="mode-select">
@@ -341,6 +349,7 @@ const TX = {
   mEasy:['イージー','イージー'], mEasyS:['子ども向け','こどもむけ'],
   mNormal:['ノーマル','ノーマル'], mNormalS:['大人向け','おとなむけ'],
   start:['▶ スタート','▶ スタート'],
+  backList:['← ゲーム一覧','← ゲームいちらん'],
   preview:['このキャラだけをタップ！\nほかのキャラやニセモノをタップしたらゲームオーバー','この キャラだけを タップ！\nほかの キャラや ニセモノを タップしたら ゲームオーバー'],
   r1:['✅ 正解キャラ +10点','✅ せいかい キャラ +10てん'],
   r2:['🔥 連続でとるとコンボ（最大×4）','🔥 れんぞくで とると コンボ（さいだい ×4）'],

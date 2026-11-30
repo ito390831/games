@@ -162,6 +162,13 @@
     .icon-btn{width:34px;height:34px;font-size:15px;}
     .rk{width:48px;}
   }
+  /* スタート画面の左上：紹介ページ（ゲーム一覧）へ戻るリンク */
+  .back-link{
+    position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:5;
+    padding:6px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.3);
+    color:#fff;font-family:'Kosugi Maru',sans-serif;font-size:12px;line-height:1.4;text-decoration:none;white-space:nowrap;
+  }
+  .back-link:active{transform:scale(.95);}
 </style>
 </head>
 <body>
@@ -196,6 +203,7 @@
 
 <!-- スタート画面 -->
 <div class="screen" id="startScreen">
+  <a class="back-link" id="backLink" href="./" data-t="backList"></a>
   <div class="game-title" data-t="title"></div>
   <div class="game-sub" data-t="sub"></div>
   <div class="mode-select">
@@ -280,6 +288,7 @@ const TX = {
   mEasy:['イージー','イージー'], mEasyS:['子ども向け','こどもむけ'],
   mNormal:['ノーマル','ノーマル'], mNormalS:['大人向け','おとなむけ'],
   start:['▶ スタート','▶ スタート'],
+  backList:['← ゲーム一覧','← ゲームいちらん'],
   r1:['👆 画面を左右になぞる／◀▶ボタンで移動','👆 がめんを さゆうに なぞる／◀▶ボタンで いどう'],
   r2:['💫 飛んでくるキャラをよけ続けよう','💫 とんでくる キャラを よけつづけよう'],
   r3:['⭐ 星 +30点 ／ すれすれでよけると +20点','⭐ ほし +30てん ／ すれすれで よけると +20てん'],
