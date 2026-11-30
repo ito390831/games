@@ -56,6 +56,8 @@
   #pop{position:fixed;left:0;right:0;top:40%;text-align:center;z-index:20;pointer-events:none;opacity:0;
     text-shadow:4px 4px 0 var(--k);}
   #pop.show{opacity:1;}
+  #pop.low{top:auto;bottom:calc(16px + env(safe-area-inset-bottom));}   /* 検査の答え合わせ中：OK/NG ボタンの位置に */
+  #sampleLbl{position:fixed;z-index:15;display:none;background:var(--y);color:var(--k);padding:0 4px;pointer-events:none;white-space:nowrap;}
   #pop.good{color:var(--l);} #pop.bad{color:var(--r);} #pop.info{color:var(--y);}
   #banner{position:fixed;left:0;right:0;top:30%;z-index:30;text-align:center;pointer-events:none;display:none;
     background:var(--n);padding:16px 8px;box-shadow:0 -4px 0 var(--k),0 4px 0 var(--k);}
@@ -112,6 +114,7 @@
 </div>
 
 <div id="pop" class="big"></div>
+<div id="sampleLbl"></div>
 <div id="banner"></div>
 
 <div class="screen show" id="startScreen">
@@ -175,7 +178,7 @@ const TX = {
   f_perfect:['ぴったり！','ぴったり！'], f_good:['OK！','OK！'], f_thin:['うすい…','うすい…'], f_burr:['はみ出し…','はみだし…'],
   f_weld:['ばっちり！','ばっちり！'], f_gap:['すき間ができた…','すきまが できた…'],
   f_part:['取り付けOK！','とりつけ OK！'], f_wrong:['部品ちがい…','ぶひん ちがい…'], f_late:['間に合わない…','まにあわない…'],
-  f_inspOk:['良品！','りょうひん！'], f_inspNg:['不良を見つけた！','ふりょうを\nみつけた！'],
+  f_inspOk:['良品！','りょうひん！'],
   f_miss:['見のがし…','みのがし…'], f_waste:['良品をすてた…','りょうひんを\nすてた…'],
   f_load:['積んだ！','つんだ！'], f_drop:['落とした…','おとした…'],
   dayEnd:['{0}日目 おわり','{0}にちめ おわり'],
@@ -187,6 +190,8 @@ const TX = {
   quitQ:['タイトルに戻りますか？','タイトルに もどる？'],
   ev_boss:['監督者が見に来た！','かんとくしゃが\nみにきた！'], ev_bossSub:['判定がシビアに！ 得点×1.5','はんていが シビアに！ とくてん×1.5'],
   ev_pres:['社長が見に来た！','しゃちょうが\nみにきた！'], ev_presSub:['判定が激シビアに！ 得点×2','はんていが げきシビアに！ とくてん×2'],
+  f_found:['見つけた！','みつけた！'], sample:['見本','みほん'],
+  dkHead:['不良：','ふりょう：'], dk_hole:['穴','あな'], dk_burr:['はみ出し','はみだし'], dk_gap:['すき間','すきま'], dk_wrong:['部品ちがい','ぶひんちがい'], dk_nopart:['部品なし','ぶひんなし'],
   evc_boss:['シビア','シビア'], evc_pres:['激シビア','げきシビア'],
 };
 const STAGE_ORDER = ['mold', 'weld', 'assy', 'insp', 'ship'];
@@ -337,13 +342,21 @@ function paintTank(tank, opts = {}) {
   }
   // 不良
   for (const d of tank.defects) {
-    if (d.k === 'hole') { R(c, d.x - 1, d.y - 1, 4, 4, 'D'); R(c, d.x, d.y, 2, 2, 'K'); }
-    if (d.k === 'burr') {
-      for (const [x0, dir] of [[4, -1], [51, 1]]) for (let i = 0; i < 4; i++) R(c, x0 + dir * i, SEAM - 1 + (i % 2), 1, 2 - (i % 2), i % 2 ? 'D' : 'S');
-      R(c, 26, 11, 4, 1, 'S'); R(c, 27, 10, 2, 1, 'D');
+    if (d.k === 'hole') { R(c, d.x - 2, d.y - 2, 5, 5, 'D'); R(c, d.x - 1, d.y - 1, 3, 3, 'K'); }
+    if (d.k === 'burr') {   // はみ出し：合わせ目の左と底に、板状のバリ
+      R(c, 0, SEAM - 2, 5, 4, 'E'); R(c, 1, SEAM - 1, 4, 2, 'S');
+      R(c, 14, 44, 28, 2, 'S'); R(c, 14, 46, 28, 1, 'E');
+      for (let x = 15; x < 42; x += 5) R(c, x, 46, 2, 1, 'S');
     }
     if (d.k === 'gap') { R(c, d.x - 3, SEAM - 1, 7, 1, 'E'); R(c, d.x - 3, SEAM, 7, 1, 'K'); }
   }
+}
+// 不良の場所（タンク画像の中の四角）。検査の後に赤い枠で示す
+function defectBoxes(d) {
+  if (d.k === 'hole') return [{ x: d.x - 3, y: d.y - 3, w: 7, h: 7 }];
+  if (d.k === 'burr') return [{ x: -1, y: SEAM - 3, w: 7, h: 6 }, { x: 13, y: 43, w: 30, h: 5 }];
+  if (d.k === 'gap') return [{ x: d.x - 4, y: SEAM - 2, w: 9, h: 4 }];
+  const s = SLOT[d.slot]; return [{ x: s.x - 5, y: s.y - 4, w: 10, h: 8 }];   // 部品ちがい・部品なし
 }
 function drawTank(tank, x, y, z = 2, opts) { paintTank(tank, opts); ctx.drawImage(tankCv, Math.round(x), Math.round(y), TW * z, TH * z); }
 
@@ -359,11 +372,11 @@ function drawBg() {
 }
 // ベルトコンベア
 let beltPhase = 0;
-function drawBelt(y, moving) {
-  R(ctx, 0, y, W, 8, 'E'); R(ctx, 0, y, W, 1, 'S');
+function drawBelt(y, moving, x0 = 0) {
+  R(ctx, x0, y, W - x0, 8, 'E'); R(ctx, x0, y, W - x0, 1, 'S');
   const off = Math.floor(beltPhase) % 8;
-  for (let x = -8 + off; x < W; x += 8) R(ctx, x, y + 3, 4, 2, moving ? 'D' : '#55596a');
-  for (let x = 8; x < W; x += 32) { R(ctx, x, y + 8, 4, 8, 'D'); }
+  for (let x = -8 + off; x < W; x += 8) if (x >= x0) R(ctx, x, y + 3, 4, 2, moving ? 'D' : '#55596a');
+  for (let x = 8; x < W; x += 32) if (x >= x0) R(ctx, x, y + 8, 4, 8, 'D');
 }
 
 // 火花・パーティクル（1ドット）
@@ -604,7 +617,7 @@ STAGES.assy = {
     }
     if (st.mode === 'play' && !st.fly) {
       st.pt += dt;
-      if (st.pt > evOf().part) { sBad(); pop(t('f_late'), 'bad'); this.advance(st); }
+      if (st.pt > evOf().part) { G.tank.defects.push({ k: 'nopart', slot: G.tank.need[st.i] }); sBad(); pop(t('f_late'), 'bad'); this.advance(st); }
     }
   },
   advance(st) {
@@ -657,17 +670,52 @@ STAGES.insp = {
     if (tk.machine) {   // 機械の不調：作業がうまくいっても不良が出る
       const k = pick(['hole', 'burr', 'gap']);
       if (k === 'hole') tk.defects.push({ k, x: Math.round(rand(10, 44)), y: Math.round(rand(32, 39)) });
-      else if (k === 'gap') tk.defects.push({ k, x: Math.round(rand(12, 44)) });
+      else if (k === 'gap') {   // 溶着の跡を1つ消して、そこをすき間に（跡と重ならないように）
+        const x = tk.welds.length ? pick(tk.welds) : Math.round(rand(12, 44));
+        tk.welds = tk.welds.filter(w => w !== x);
+        tk.defects.push({ k, x });
+      }
       else tk.defects.push({ k });
     }
     st.bad = isBad(tk);
     G.max += pts(30) + (tk.machine ? 0 : pts(20));   // 機械の不調のタンクは出荷できないので、出荷の点は満点に入れない
   },
-  ty() { return groupTop(); },
+  // 見本と現物の並べ方：横に並ぶ幅があれば横（10割）／縦に余裕があれば縦（10割）／なければ見本を5割で上に
+  lay() {
+    const h = PB - PT, mid = Math.round(PT + Math.max(26, (h - TH * 2 - 30) / 2 + 10));
+    if (W >= TW * 4 + 24) return { mode: 'side', z: 2, ty: mid, tx: Math.round(W / 2 + 6), sx: Math.round(W / 2 - 6 - TW * 2), sy: mid };
+    const need = TH * 2 + 10 + TH * 2 + 16;   // 見本＋台と余白＋現物＋コンベア・タイマー
+    if (h >= need + 10 + 2) {   // 上下に10ドット以上の余白が残るときだけ
+      const ty = Math.round(PT + 2 + (h - need) / 2 + TH * 2 + 10);
+      return { mode: 'stack', z: 2, ty, tx: tankX(), sx: tankX(), sy: ty - TH * 2 - 10 };
+    }
+    const ty = Math.round(PT + Math.max(60, (h - TH * 2 - 20) / 2 + 30));
+    return { mode: 'small', z: 1, ty, tx: tankX(), sx: tankX(), sy: ty - TH - 8 };
+  },
+  ty() { return this.lay().ty; },
   update(st, dt) {
     if (st.mode === 'play' && !st.shown) { st.shown = true; $('judgeRow').classList.add('show'); }
     if (st.mode === 'play' && st.t >= st.limit) this.judge(st, true);   // 時間切れ：そのまま流れる
-    if (st.ng && st.mode === 'after') st.drop += dt;
+    if (st.ng && st.mode === 'after' && st.t > (st.reveal ? REVEAL : 0)) st.drop += dt;   // 不良の場所を見せてから落とす
+  },
+  // 見本：このタンクの正しい完成形（溶着の跡すべて・指示どおりの部品・不良なし）を等倍で
+  sampleTank() {
+    const n = weldN(G.day), tk = G.tank, parts = {};
+    tk.need.forEach(k => { parts[k] = k; });
+    return { defects: [], welds: Array.from({ length: n }, (_, i) => Math.round(10 + i * 36 / (n - 1))), parts, need: tk.need, assyDone: true };
+  },
+  samplePos() { const l = this.lay(); return { x: l.sx, y: l.sy, z: l.z, mode: l.mode }; },
+  // 見本台：黄色の枠＋灰色の台（コンベアには載せない）
+  drawSample() {
+    const p = this.samplePos(), w = TW * p.z, h = TH * p.z;
+    R(ctx, p.x - 2, p.y - 2, w + 4, h + 4, 'Y'); R(ctx, p.x - 1, p.y - 1, w + 2, h + 2, 'N');
+    const st = p.y + 44 * p.z;   // タンクの底のすぐ下
+    R(ctx, p.x + 2 * p.z, st, w - 4 * p.z, h - 44 * p.z, 'D'); R(ctx, p.x + 2 * p.z, st, w - 4 * p.z, 1, 'S');
+    drawTank(this.sampleTank(), p.x, p.y, p.z);
+  },
+  reasons() {   // 2種類ずつで改行（幅320に収める）
+    const ks = [...new Set(G.tank.defects.map(d => d.k))].map(k => t('dk_' + k));
+    return t('dkHead') + ks.slice(0, 2).join('・') + (ks.length > 2 ? '\n' + ks.slice(2).join('・') : '');
   },
   judge(st, ok) {
     if (st.mode !== 'play') return;
@@ -675,25 +723,33 @@ STAGES.insp = {
     const s = G.stats;
     if (!st.bad) s.good++;
     if (ok && !st.bad) { addScore(pts(30)); sGood(); finishStage(t('f_inspOk') + '\n+' + pts(30), 'good'); }
-    else if (!ok && st.bad) { addScore(pts(30)); sPerfect(); st.ng = true; finishStage(t('f_inspNg') + '\n+' + pts(30), 'good', 0.9); }
-    else if (ok && st.bad) { addScore(-50); s.missed++; sBad(); finishStage(t('f_miss') + '\n-50', 'bad', 0.9); }
+    else if (!ok && st.bad) { addScore(pts(30)); sPerfect(); st.ng = true; st.reveal = true; finishStage(t('f_found') + ' +' + pts(30), 'good low', REVEAL + 0.5); setHint(this.reasons()); }
+    else if (ok && st.bad) { addScore(-50); s.missed++; sBad(); st.reveal = true; finishStage(t('f_miss') + ' -50', 'bad low', REVEAL + 0.4); setHint(this.reasons()); }
     else { addScore(-20); s.wasted++; sBad(); st.ng = true; finishStage(t('f_waste') + '\n-20', 'bad', 0.9); }
   },
   draw(st) {
-    const ty = this.ty();
-    drawBelt(ty + TH * 2 - 6, st.mode === 'enter' || st.mode === 'leave');
+    const lay = this.lay(), ty = lay.ty, tx = lay.tx;
+    drawBelt(ty + TH * 2 - 6, st.mode === 'enter' || st.mode === 'leave', lay.mode === 'side' ? tx - 8 : 0);
     // NG の箱
     if (st.ng) { const bx = W / 2 - 24, by = PB - 18; R(ctx, bx, by, 48, 18, 'R'); R(ctx, bx + 2, by + 2, 44, 3, 'K'); }
-    drawTank(G.tank, tankX() + st.ox, ty + Math.round(st.drop * st.drop * 300));
+    const dy = Math.round(st.drop * st.drop * 300);
+    drawTank(G.tank, tx + st.ox, ty + dy);
+    if (st.reveal && st.drop === 0 && Math.floor(st.t * 6) % 2 === 0) {   // 不良の場所を赤い枠で点滅
+      for (const d of G.tank.defects) for (const b of defectBoxes(d)) {
+        const x = tx + st.ox + b.x * 2 - 2, y = ty + b.y * 2 - 2, w = b.w * 2 + 4, h = b.h * 2 + 4;
+        R(ctx, x, y, w, 2, 'R'); R(ctx, x, y + h - 2, w, 2, 'R'); R(ctx, x, y, 2, h, 'R'); R(ctx, x + w - 2, y, 2, h, 'R');
+      }
+    }
+    if (st.mode !== 'leave') this.drawSample();
     if (st.mode === 'play' || st.mode === 'enter') {
-      STAGES.assy.drawCard(st, G.tank.need, -1);
       const bw = TW * 2, f = st.mode === 'play' ? 1 - st.t / st.limit : 1;
-      R(ctx, tankX(), ty + TH * 2 + 6, bw, 4, 'K'); R(ctx, tankX(), ty + TH * 2 + 6, Math.round(bw * f), 4, f < 0.3 ? 'R' : 'Y');
+      R(ctx, tx, ty + TH * 2 + 6, bw, 4, 'K'); R(ctx, tx, ty + TH * 2 + 6, Math.round(bw * f), 4, f < 0.3 ? 'R' : 'Y');
     }
   },
 };
 
 // --- ⑤ 出荷：揺れる荷台の上に来たらタップ
+const REVEAL = 1.4;   // 検査の後、不良の場所を見せる時間
 const BED_W = 52, SLOTS = [[-17, 0], [0, 0], [17, 0], [-9, 1], [9, 1]];
 STAGES.ship = {
   hint: () => t('h_ship'),
@@ -847,6 +903,14 @@ function draw() {
     STAGES[G.phase].draw(G.st);
   }
   drawSparks();
+  // 見本のラベル（HTML の文字で、見本の右上に）
+  const lbl = $('sampleLbl');
+  if (G.running && G.phase === 'insp' && G.st.mode !== 'leave') {
+    const p = STAGES.insp.samplePos();
+    lbl.textContent = t('sample'); lbl.style.display = 'block';
+    if (p.z === 1) { const q = toClient(p.x + TW + 3, p.y - 2); lbl.style.left = Math.round(q.x) + 'px'; lbl.style.top = Math.round(q.y) + 'px'; }
+    else { const q = toClient(p.x + TW * 2 - 1, p.y); lbl.style.left = Math.round(q.x - lbl.offsetWidth) + 'px'; lbl.style.top = Math.round(q.y) + 'px'; }   // 枠の内側の右上（何も描かれていない所）
+  } else lbl.style.display = 'none';
 }
 function loop(ts) {
   G.rafId = requestAnimationFrame(loop);
