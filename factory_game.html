@@ -11,7 +11,7 @@
   @font-face{font-family:'DotGothic16';src:url('fonts/dotgothic16.woff2') format('woff2');font-display:block;}
   :root{
     --k:#0b0b14;--n:#1c2340;--b:#2f5fd0;--c:#5fc8ff;--g:#2a9d4a;--l:#7ee05a;--y:#ffd23c;--o:#ff8a1f;
-    --r:#e8343c;--p:#ff7fb0;--w:#f4f4ec;--s:#b8bcc8;--d:#6a6e7c;--e:#3a3d4a;--t:#8a5a34;--u:#9a6ad0;
+    --r:#e8343c;--p:#ff7fb0;--w:#f4f4ec;--s:#b8bcc8;--d:#6a6e7c;--e:#3a3d4a;--t:#8a5a34;--u:#f0c08c;
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{height:100%;height:100dvh;overflow:hidden;background:var(--k);}
@@ -41,6 +41,9 @@
   .chip.done{background:var(--g);color:var(--w);}
   .chip.cur{background:var(--y);color:var(--k);}
   #stageName{margin-left:8px;color:var(--y);white-space:nowrap;}
+  #evChip{margin-left:auto;padding:0 4px;white-space:nowrap;display:none;}
+  #evChip.boss{display:block;background:var(--o);color:var(--k);}
+  #evChip.pres{display:block;background:var(--r);color:var(--w);}
 
   #bottom{position:fixed;left:0;right:0;bottom:0;padding:0 8px calc(8px + env(safe-area-inset-bottom));z-index:10;
     display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:none;}
@@ -96,6 +99,7 @@
   <div class="row" id="stageBar">
     <div class="chip">1</div><div class="chip">2</div><div class="chip">3</div><div class="chip">4</div><div class="chip">5</div>
     <div id="stageName"></div>
+    <div id="evChip"></div>
   </div>
 </div>
 
@@ -181,6 +185,9 @@ const TX = {
   best:['ハイスコア：{0}点','ハイスコア：{0}てん'],
   next:['▷ 次の日へ','▷ つぎの ひへ'], toTitle:['タイトルへ','タイトルへ'],
   quitQ:['タイトルに戻りますか？','タイトルに もどる？'],
+  ev_boss:['監督者が見に来た！','かんとくしゃが\nみにきた！'], ev_bossSub:['判定がシビアに！ 得点×1.5','はんていが シビアに！ とくてん×1.5'],
+  ev_pres:['社長が見に来た！','しゃちょうが\nみにきた！'], ev_presSub:['判定が激シビアに！ 得点×2','はんていが げきシビアに！ とくてん×2'],
+  evc_boss:['シビア','シビア'], evc_pres:['激シビア','げきシビア'],
 };
 const STAGE_ORDER = ['mold', 'weld', 'assy', 'insp', 'ship'];
 
@@ -247,6 +254,7 @@ const sSpark = () => { noise(0.15, 0.15); tone(1500, 0.05, 'square', 0.05); };
 const sDrop = () => tone(400, 0.25, 'triangle', 0.2, 0, 80);
 const sLoad = () => { tone(180, 0.08, 'square', 0.12); tone(523, 0.08, 'square', 0.1, 0.08); };
 const sDay = () => [523, 659, 784, 1047].forEach((n, i) => tone(n, 0.1, 'square', 0.1, i * 0.1));
+const sEv = ev => (ev === 'pres' ? [392, 392, 523, 659, 784] : [523, 659, 523, 659]).forEach((n, i) => tone(n, 0.14, 'square', 0.11, i * 0.13));
 const sEnd = () => [784, 659, 784, 1047, 1319].forEach((n, i) => tone(n, 0.12, 'square', 0.1, i * 0.12));
 
 // ===== 画面（低解像度で描いて、整数倍に拡大する） =====
@@ -270,7 +278,7 @@ function toClient(x, y) { const r = cv.getBoundingClientRect(); return { x: r.le
 
 // ===== 色とドット絵 =====
 const PAL = { K:'#0b0b14', N:'#1c2340', B:'#2f5fd0', C:'#5fc8ff', G:'#2a9d4a', L:'#7ee05a', Y:'#ffd23c', O:'#ff8a1f',
-  R:'#e8343c', P:'#ff7fb0', W:'#f4f4ec', S:'#b8bcc8', D:'#6a6e7c', E:'#3a3d4a', T:'#8a5a34', U:'#9a6ad0' };
+  R:'#e8343c', P:'#ff7fb0', W:'#f4f4ec', S:'#b8bcc8', D:'#6a6e7c', E:'#3a3d4a', T:'#8a5a34', U:'#f0c08c' };
 function R(c, x, y, w, h, col) { c.fillStyle = PAL[col] || col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
 function spr(c, map, x, y, z = 1) {
   x = Math.round(x); y = Math.round(y);
@@ -282,6 +290,13 @@ const PARTS = {
   sensor: ['...KK...', '..KYYK..', '.YYYYYY.', '.YKYYKY.', '.YYYYYY.', '..DDDD..'],
 };
 const PART_KEYS = ['cap', 'port', 'sensor'];
+// 視察に来る人（架空の人物）
+const VISITOR = {
+  boss: ['...YYYY...', '..YYYYYY..', '.YYYYYYYYY', '..UUUUUU..', '..UKUUKU..', '..UUUUUU..', '...UUUU...',
+    '..BBBBBB..', '.BBBBBBWW.', 'BBBBBBBWWS', 'BBBBBBBWWS', 'UBBBBBBUU.', '..BBBBBB..', '..BB..BB..', '..BB..BB..', '..BB..BB..', '.EEE..EEE.'],
+  pres: ['..SSSSSS..', '.SSSSSSSS.', '.SUUUUUUS.', '..UKUUKU..', '..UUUUUU..', '...UUUU...', '.EEEWWEEE.',
+    'EEEEWREEEE', 'EEEERREEEE', 'EEEEWREEEE', 'UEEEEEEEEU', '.EEEEEEEE.', '..EEEEEE..', '..EE..EE..', '..EE..EE..', '..EE..EE..', '.KKK..KKK.'],
+};
 // タンク上の取り付け位置（タンク画像 64×48 の中の座標＝部品の中心）
 const SLOT = { cap: { x: 14, y: 3 }, sensor: { x: 34, y: 9 }, port: { x: 57, y: 30 } };
 const TW = 64, TH = 48, SEAM = 28;
@@ -365,15 +380,36 @@ function drawSparks() { for (const p of sparks) R(ctx, p.x, p.y, 1, 1, p.c); }
 // ===== ゲーム状態 =====
 const G = {
   running: false, paused: false, gid: 0, day: 1, idx: 0, phase: 'title', st: null, tank: null,
-  score: 0, max: 0, stats: null, truck: null, last: 0, rafId: 0, sp: 1,
+  score: 0, max: 0, stats: null, truck: null, last: 0, rafId: 0, sp: 1, presUsed: false, forceEv: undefined,
 };
 const speedOf = d => Math.min(1 + 0.12 * (d - 1), 1.8);
 const weldN = d => d >= 3 ? 5 : d === 2 ? 4 : 3;
 const partN = d => d >= 5 ? 3 : d >= 3 ? 2 : 1;
 const MACHINE_RATE = 0.25;
+// 視察イベント：監督者（シビア）・社長（激シビア）。その1台の5工程すべてが対象
+const EV = {
+  none: { band: 1, weld: 1, part: 8, insp: 1, ship: 18, mul: 1 },
+  boss: { band: 0.6, weld: 0.75, part: 6, insp: 0.75, ship: 12, mul: 1.5 },
+  pres: { band: 0.35, weld: 0.55, part: 4, insp: 0.55, ship: 8, mul: 2 },
+};
+function rollEvent() {
+  if (G.forceEv !== undefined) return G.forceEv;   // テスト用
+  if (G.day >= 3 && !G.presUsed && Math.random() < 0.1) { G.presUsed = true; return 'pres'; }
+  if (G.day >= 2 && Math.random() < 0.2) return 'boss';
+  return null;
+}
 function newTank() {
   const need = PART_KEYS.slice().sort(() => Math.random() - 0.5).slice(0, partN(G.day));
-  return { defects: [], welds: [], parts: {}, need, assyDone: false, machine: Math.random() < MACHINE_RATE };
+  return { defects: [], welds: [], parts: {}, need, assyDone: false, machine: Math.random() < MACHINE_RATE, ev: rollEvent() };
+}
+const evOf = () => EV[(G.tank && G.tank.ev) || 'none'];
+const pts = v => Math.round(v * evOf().mul);   // 得点（イベント中は倍率がかかる。減点にはかけない）
+// 1台を始める（視察があればバナーを出してから）
+function startTank() {
+  const ev = G.tank.ev;
+  if (!ev) { beginStage('mold'); return; }
+  G.phase = 'evstart'; G.st = { t: 0 }; setHint(''); renderHud();
+  banner(t('ev_' + ev), t('ev_' + ev + 'Sub'), 1500); sEv(ev);
 }
 const tankX = () => Math.round(W / 2 - TW);   // 2倍で描いたときの左上
 // 組み付け・検査：部品表＋タンク＋コンベアをまとめて上下中央に
@@ -399,6 +435,8 @@ function renderHud() {
   const si = STAGE_ORDER.indexOf(G.phase);
   document.querySelectorAll('.chip').forEach((c, i) => { c.className = 'chip' + (i === si ? ' cur' : i < si ? ' done' : ''); });
   $('stageName').textContent = si >= 0 ? t('st_' + G.phase) : '';
+  const ev = G.running && G.tank ? G.tank.ev : null;
+  $('evChip').className = ev || ''; $('evChip').textContent = ev ? t('evc_' + ev) : '';
   $('soundBtn').textContent = t('snd'); $('soundBtn').classList.toggle('off', !soundOn);
 }
 
@@ -425,15 +463,16 @@ function nextStage() {
 function nextTank() {
   G.idx++;
   if (G.idx >= 5) { endDay(); return; }
-  G.tank = newTank(); beginStage('mold');
+  G.tank = newTank(); startTank();
 }
 
 // --- ① 成形：ゲージがちょうどいい所でタップ
-const BAND = [0.6, 0.86], PERFECT = [0.69, 0.79];
+// ゲージの緑（band）と明るい緑（ぴったり）。イベント中は幅が狭くなる
+const bandOf = () => { const f = evOf().band; return { band: [0.73 - 0.13 * f, 0.73 + 0.13 * f], pf: [0.74 - 0.05 * f, 0.74 + 0.05 * f] }; };
 const sizeOf = g => 0.26 + g;   // ゲージ → ふくらみ（0.74 でぴったり）
 STAGES.mold = {
   hint: () => t('h_mold'),
-  init(st) { st.g = 0; st.wait = rand(0.5, 1.1); st.dur = 1.7 / G.sp; st.open = 1; },
+  init(st) { st.g = 0; st.wait = rand(0.5, 1.1); st.dur = 1.7 / G.sp; st.open = 1; Object.assign(st, bandOf()); },
   update(st, dt) {
     if (st.mode === 'enter') { st.open = 1 - ease(st.t / 0.45); if (st.t >= 0.45) { st.mode = 'play'; st.t = 0; } return; }
     if (st.mode === 'play') {
@@ -447,9 +486,9 @@ STAGES.mold = {
   },
   tap(st) { if (st.mode === 'play' && st.t >= st.wait) this.judge(st); },
   judge(st) {
-    const g = st.g, tk = G.tank; st.done = true; G.max += 30;
-    if (g >= PERFECT[0] && g <= PERFECT[1]) { addScore(30); sPerfect(); finishStage(t('f_perfect') + '\n+30', 'good'); }
-    else if (g >= BAND[0] && g <= BAND[1]) { addScore(20); sGood(); finishStage(t('f_good') + '\n+20', 'good'); }
+    const g = st.g, tk = G.tank, BAND = st.band, PERFECT = st.pf; st.done = true; G.max += pts(30);
+    if (g >= PERFECT[0] && g <= PERFECT[1]) { addScore(pts(30)); sPerfect(); finishStage(t('f_perfect') + '\n+' + pts(30), 'good'); }
+    else if (g >= BAND[0] && g <= BAND[1]) { addScore(pts(20)); sGood(); finishStage(t('f_good') + '\n+' + pts(20), 'good'); }
     else if (g < BAND[0]) { tk.defects.push({ k: 'hole', x: Math.round(rand(10, 44)), y: pick([Math.round(rand(16, 24)), Math.round(rand(32, 39))]) }); sBad(); finishStage(t('f_thin'), 'bad'); }
     else { tk.defects.push({ k: 'burr' }); sBad(); finishStage(t('f_burr'), 'bad'); }
     burst(W / 2, PT + (PB - PT) / 2, ['W', 'S', 'C'], 10);
@@ -473,6 +512,7 @@ STAGES.mold = {
     // ゲージ
     const gx = Math.min(W - 10, cx + 66), gh = 76, gy = cy - gh / 2;
     R(ctx, gx - 1, gy - 1, 8, gh + 2, 'K');
+    const BAND = st.band, PERFECT = st.pf;
     R(ctx, gx, gy + gh * (1 - BAND[1]), 6, gh * (BAND[1] - BAND[0]), 'G');
     R(ctx, gx, gy + gh * (1 - PERFECT[1]), 6, gh * (PERFECT[1] - PERFECT[0]), 'L');
     const fh = Math.round(gh * st.g); R(ctx, gx + 2, gy + gh - fh, 2, fh, st.g > BAND[1] ? 'R' : 'Y');
@@ -488,7 +528,7 @@ STAGES.weld = {
     const n = weldN(G.day);
     st.pts = Array.from({ length: n }, (_, i) => ({ x: Math.round(10 + i * 36 / (n - 1)), s: 'idle' }));
     st.order = st.pts.map((_, i) => i).sort(() => Math.random() - 0.5);
-    st.cur = 0; st.wt = 0; st.win = 1.4 / G.sp; st.miss = 0;
+    st.cur = 0; st.wt = 0; st.win = 1.4 / G.sp * evOf().weld; st.miss = 0;
   },
   pos(p) { return { x: tankX() + p.x * 2 + 1, y: this.ty() + SEAM * 2 + 1 }; },
   ty() { return Math.round(PT + (PB - PT) / 2 - TH); },
@@ -504,7 +544,7 @@ STAGES.weld = {
   advance(st) {
     st.cur++; st.wt = 0;
     if (st.cur >= st.pts.length) {
-      G.max += 10 * st.pts.length;
+      G.max += pts(10) * st.pts.length;
       if (st.miss === 0) finishStage(t('f_weld'), 'good'); else finishStage(t('f_gap'), 'bad');
     }
   },
@@ -514,7 +554,7 @@ STAGES.weld = {
     st.pts.forEach((p, i) => { if (p.s !== 'idle') return; const q = this.pos(p); if (Math.abs(q.x - x) <= 10 && Math.abs(q.y - y) <= 12) hit = (hit < 0 || i === st.order[st.cur]) ? i : hit; });
     if (hit < 0) return;
     if (hit === st.order[st.cur]) {
-      const p = st.pts[hit]; p.s = 'ok'; G.tank.welds.push(p.x); addScore(10); sSpark();
+      const p = st.pts[hit]; p.s = 'ok'; G.tank.welds.push(p.x); addScore(pts(10)); sSpark();
       const q = this.pos(p); burst(q.x, q.y, ['Y', 'O', 'W'], 16, 70);
       this.advance(st);
     } else this.fail(st);   // 順番ちがい
@@ -538,7 +578,6 @@ STAGES.weld = {
 };
 
 // --- ③ 組み付け：言われた部品が流れてきたらタップ
-const PART_TIMEOUT = 8;
 STAGES.assy = {
   slide: true,
   hint: () => t('h_assy', t('p_' + G.tank.need[G.st ? G.st.i || 0 : 0])),
@@ -565,12 +604,12 @@ STAGES.assy = {
     }
     if (st.mode === 'play' && !st.fly) {
       st.pt += dt;
-      if (st.pt > PART_TIMEOUT) { sBad(); pop(t('f_late'), 'bad'); this.advance(st); }
+      if (st.pt > evOf().part) { sBad(); pop(t('f_late'), 'bad'); this.advance(st); }
     }
   },
   advance(st) {
     st.i++; st.pt = 0; st.since = 0;
-    G.max += 20;
+    G.max += pts(20);
     if (st.i >= G.tank.need.length) { G.tank.assyDone = true; st.mode = 'after'; st.t = 0; st.afterT = 0.7; }
     else setHint(this.hint());
   },
@@ -581,7 +620,7 @@ STAGES.assy = {
     if (!it) return;
     st.items.splice(st.items.indexOf(it), 1);
     const slot = G.tank.need[st.i];
-    if (it.type === slot) { addScore(20); sGood(); pop(t('f_part') + '\n+20', 'good'); }
+    if (it.type === slot) { addScore(pts(20)); sGood(); pop(t('f_part') + '\n+' + pts(20), 'good'); }
     else { G.tank.defects.push({ k: 'wrong', slot }); sBad(); pop(t('f_wrong'), 'bad'); }
     st.fly = { type: it.type, slot, t: 0, x0: it.x, y0: by };
   },
@@ -613,7 +652,7 @@ STAGES.insp = {
   slide: true,
   hint: () => t('h_insp'),
   init(st) {
-    st.limit = Math.max(2.5, 5 / G.sp); st.ng = false; st.drop = 0;
+    st.limit = Math.max(2.5, 5 / G.sp) * evOf().insp; st.ng = false; st.drop = 0;
     const tk = G.tank;
     if (tk.machine) {   // 機械の不調：作業がうまくいっても不良が出る
       const k = pick(['hole', 'burr', 'gap']);
@@ -622,7 +661,7 @@ STAGES.insp = {
       else tk.defects.push({ k });
     }
     st.bad = isBad(tk);
-    G.max += 30 + (tk.machine ? 0 : 20);   // 機械の不調のタンクは出荷できないので、出荷の点は満点に入れない
+    G.max += pts(30) + (tk.machine ? 0 : pts(20));   // 機械の不調のタンクは出荷できないので、出荷の点は満点に入れない
   },
   ty() { return groupTop(); },
   update(st, dt) {
@@ -635,8 +674,8 @@ STAGES.insp = {
     $('judgeRow').classList.remove('show');
     const s = G.stats;
     if (!st.bad) s.good++;
-    if (ok && !st.bad) { addScore(30); sGood(); finishStage(t('f_inspOk') + '\n+30', 'good'); }
-    else if (!ok && st.bad) { addScore(30); sPerfect(); st.ng = true; finishStage(t('f_inspNg') + '\n+30', 'good', 0.9); }
+    if (ok && !st.bad) { addScore(pts(30)); sGood(); finishStage(t('f_inspOk') + '\n+' + pts(30), 'good'); }
+    else if (!ok && st.bad) { addScore(pts(30)); sPerfect(); st.ng = true; finishStage(t('f_inspNg') + '\n+' + pts(30), 'good', 0.9); }
     else if (ok && st.bad) { addScore(-50); s.missed++; sBad(); finishStage(t('f_miss') + '\n-50', 'bad', 0.9); }
     else { addScore(-20); s.wasted++; sBad(); st.ng = true; finishStage(t('f_waste') + '\n-20', 'bad', 0.9); }
   },
@@ -672,9 +711,9 @@ STAGES.ship = {
       if (b.s === 'fall' && n < SLOTS.length) {
         const land = this.bedTop() - 12 * (SLOTS[n][1] + 1);
         if (b.y + 12 >= land) {
-          if (Math.abs(b.x - tr.x) <= 18) {
+          if (Math.abs(b.x - tr.x) <= evOf().ship) {
             G.stats.shipped++; if (st.badTank) G.stats.shippedBad++;
-            addScore(20); sLoad(); b.s = 'done'; finishStage(t('f_load') + '\n+20', 'good', 0.5);
+            addScore(pts(20)); sLoad(); b.s = 'done'; finishStage(t('f_load') + '\n+' + pts(20), 'good', 0.5);
           } else b.s = 'lost';
         }
       }
@@ -725,7 +764,7 @@ function drawTruck() {
 
 // ===== 1日の流れ =====
 function startDay(day) {
-  G.gid++; G.day = day; G.sp = speedOf(day); G.idx = 0; G.score = 0; G.max = 0;
+  G.gid++; G.day = day; G.sp = speedOf(day); G.idx = 0; G.score = 0; G.max = 0; G.presUsed = false;
   G.stats = { good: 0, missed: 0, wasted: 0, shipped: 0, shippedBad: 0, dropped: 0 };
   G.truck = { x: W / 2, dir: 1, leaving: false };
   G.tank = newTank(); G.running = true; G.paused = false;
@@ -775,7 +814,8 @@ function update(dt) {
   updSparks(dt);
   if (!G.running) return;
   const st = G.st; st.t += dt;
-  if (G.phase === 'daystart') { if (st.t >= 1.3) beginStage('mold'); return; }
+  if (G.phase === 'daystart') { if (st.t >= 1.3) startTank(); return; }
+  if (G.phase === 'evstart') { if (st.t >= 1.6) beginStage('mold'); return; }
   if (G.phase === 'dayend') { moveTruck(dt); if (G.truck.x > W + 90 && st.t > 1.3) showResult(); return; }
   const S = STAGES[G.phase];
   if (st.mode === 'enter' && S.slide) {
@@ -799,7 +839,13 @@ function draw() {
     for (let x = -span + off; x < W; x += span) drawTank(demo, x, y - TH + 2, 1);
   } else if (G.phase === 'dayend') {
     STAGES.ship.draw({ box: { s: 'done', x: 0, y: 0 } });
-  } else STAGES[G.phase].draw(G.st);
+  } else if (G.phase === 'evstart') {   // 視察に来た人を大きく
+    const m = VISITOR[G.tank.ev], z = 3;
+    spr(ctx, m, W / 2 - 15, PB - m.length * z, z);
+  } else {
+    if (G.tank && G.tank.ev) { const m = VISITOR[G.tank.ev]; spr(ctx, m, 2, PB + 4 - m.length, 1); }   // 画面の端で見ている
+    STAGES[G.phase].draw(G.st);
+  }
   drawSparks();
 }
 function loop(ts) {
