@@ -148,6 +148,8 @@
   <ul class="rules" id="rules"></ul>
   <div class="record" id="recordLine"></div>
   <button class="pb orange big" id="startBtn" data-t="start"></button>
+  <div class="record" id="contInfo" style="display:none"></div>
+  <button class="pb gray" id="freshBtn" style="display:none"></button>
   <div class="settings">
     <button class="pb gray toggle" id="soundToggle"></button>
     <button class="pb gray toggle" id="kanaToggle"></button>
@@ -227,7 +229,8 @@ const TX = {
   talkB:['おつかれさま！','おつかれさま！'], talkC:['来週は\nがんばろう…','らいしゅうは\nがんばろう…'],
   best:['ハイスコア（1週間）：{0}点','ハイスコア（1しゅうかん）：{0}てん'],
   next:['▷ 次の日へ','▷ つぎの ひへ'], toTitle:['タイトルへ','タイトルへ'],
-  quitQ:['タイトルに戻りますか？','タイトルに もどる？'],
+  quitQ:['タイトルに戻りますか？\n（今日の分は残りません）','タイトルに もどる？\n（きょうの ぶんは のこりません）'],
+  cont:['▷ つづきから','▷ つづきから'], contFrom:['{0}から','{0}から'], contEnd:['1週間の結果から','1しゅうかんの けっかから'], fresh:['はじめから','はじめから'],
   ev_boss:['監督者が見に来た！','かんとくしゃが\nみにきた！'], ev_bossSub:['判定がシビアに！ 得点×1.5','はんていが シビアに！ とくてん×1.5'],
   ev_pres:['社長が見に来た！','しゃちょうが\nみにきた！'], ev_presSub:['判定が激シビアに！ 得点×2','はんていが げきシビアに！ とくてん×2'],
   f_found:['見つけた！','みつけた！'], sample:['見本','みほん'],
@@ -246,6 +249,14 @@ function loadStore() {
 }
 function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
 const store = loadStore();
+// 途中経過：曜日が終わるごとに保存（next：次の曜日 2〜6。6 は1週間の結果へ）。壊れていたら無視
+function loadSave() {
+  const v = store.save;
+  if (!v || typeof v !== 'object' || !Number.isInteger(v.next) || v.next < 2 || v.next > 6 || !Array.isArray(v.week) || v.week.length !== v.next - 1) return null;
+  const week = v.week.map(w => (w && typeof w === 'object') ? { score: num(w.score), max: num(w.max), rank: ['S', 'A', 'B', 'C'].includes(w.rank) ? w.rank : null } : null);
+  if (week.some(w => !w || !w.rank || w.score > w.max)) return null;
+  return { next: v.next, week };
+}
 const num = v => (Number.isFinite(v) && v >= 0) ? Math.min(Math.floor(v), 999999) : 0;
 let soundOn = store.sound !== false;
 let kana = store.kana === true;
@@ -937,6 +948,7 @@ function showResult() {
   const s = G.stats, rank = rankOf(G.score, G.max);
   G.week.push({ score: G.score, max: G.max, rank });
   const sum = G.week.reduce((a, w) => a + w.score, 0);
+  store.save = { next: G.day + 1, week: G.week.map(w => ({ score: w.score, max: w.max, rank: w.rank })) }; saveStore();   // ここまでを保存
   G.result = { rank, score: G.score, max: G.max, shipped: s.shipped, rate: Math.round(s.good / 5 * 100), missed: s.missed };
   $('resultTitle').innerHTML = L(t('dayEnd', wdName(G.day)));
   $('rankVal').textContent = rank;
@@ -964,7 +976,7 @@ function showEnding() {
   const sum = G.week.reduce((a, w) => a + w.score, 0), max = G.week.reduce((a, w) => a + w.max, 0), rank = rankOf(sum, max);
   const isNew = sum > num(store.best);
   if (isNew) store.best = sum;
-  store.clears = num(store.clears) + 1; saveStore();
+  store.clears = num(store.clears) + 1; delete store.save; saveStore();
   G.ending = { sum, max, rank, isNew };
   $('resultScreen').classList.remove('show');
   $('endTitle').innerHTML = L(t('endTitle'));
@@ -986,7 +998,13 @@ function goTitle() {
   $('banner').classList.remove('show'); $('pop').className = 'big';
   renderStart(); $('startScreen').classList.add('show');
 }
-function startGame() { ensureAudio(); store.plays = num(store.plays) + 1; saveStore(); G.week = []; startDay(1); }
+function startGame() { ensureAudio(); store.plays = num(store.plays) + 1; delete store.save; saveStore(); G.week = []; startDay(1); }
+function continueGame() {
+  const v = loadSave(); if (!v) { startGame(); return; }
+  ensureAudio(); G.week = v.week;
+  if (v.next > DAYS) { G.day = DAYS; $('startScreen').classList.remove('show'); G.phase = 'result'; showEnding(); }
+  else startDay(v.next);
+}
 
 // ===== メインループ =====
 function update(dt) {
@@ -1062,6 +1080,9 @@ function renderStart() {
   $('rules').innerHTML = STAGE_ORDER.map((k, i) => `<li><span class="no">${i + 1}</span>${esc(t('st_' + k))}：${esc(t('r_' + k))}</li>`).join('')
     + `<li class="note">${L(t('r_note'))}</li>`;
   $('recordLine').textContent = t('rec', num(store.best), num(store.clears));
+  const v = loadSave();   // 途中経過があれば「つづきから」と「はじめから」
+  if (v) { $('startBtn').textContent = t('cont'); $('contInfo').textContent = v.next > DAYS ? t('contEnd') : t('contFrom', wdName(v.next)); $('freshBtn').textContent = t('fresh'); }
+  $('contInfo').style.display = v ? '' : 'none'; $('freshBtn').style.display = v ? '' : 'none';
   renderToggles();
 }
 function renderToggles() {
@@ -1072,7 +1093,8 @@ function renderToggles() {
 
 // ===== イベント =====
 cv.addEventListener('pointerdown', onTap);
-$('startBtn').addEventListener('click', startGame);
+$('startBtn').addEventListener('click', () => { if (loadSave()) continueGame(); else startGame(); });
+$('freshBtn').addEventListener('click', startGame);
 $('nextBtn').addEventListener('click', () => { if (G.day >= DAYS) showEnding(); else startDay(G.day + 1); });
 $('endTitleBtn').addEventListener('click', goTitle);
 $('titleBtn').addEventListener('click', goTitle);
