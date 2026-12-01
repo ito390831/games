@@ -198,7 +198,7 @@ const TX = {
   r_weld:['秒数でストップ','じかんで ストップ'],
   r_assy:['箱から部品をタップ','はこから えらぶ'],
   r_insp:['不良を見つけてNG','ふりょうは NG'],
-  r_ship:['荷台の上でタップ','にだいに つむ'],
+  r_ship:['フォークで積む','フォークで つむ'],
   r_note:['※ 機械の不調で不良が出ることも','※ きかいの ふちょうで ふりょうも'],
   rec:['最高 {0}点 ／ クリア {1}回','さいこう {0}てん ／ クリア {1}かい'],
   soundOn:['音 ON','おと ON'], soundOff:['音 OFF','おと OFF'], snd:['音','おと'],
@@ -210,13 +210,13 @@ const TX = {
   wStart:['スタート','スタート'], wStop:['ストップ','ストップ'], weldCall:['溶着条件 {0}秒','くっつける じかん\n{0}びょう'], f_weldNg:['溶着不良…','くっつかない…'], held:['{0}秒','{0}びょう'],
   h_assy:['カードと同じ{0}を\n箱からタップ！','カードと おなじ {0}を\nはこから タップ！'],
   h_insp:['不良があれば NG\nなければ OK','ふりょうが あれば NG\nなければ OK'],
-  h_ship:['荷台の上に来たら\nタップ！','にだいの うえに きたら\nタップ！'],
+  h_ship:['荷台の上で止めて\n高さを合わせて止める！','にだいの うえで とめて\nたかさを あわせて とめる！'],
   p_cap:['キャップ','キャップ'], p_port:['ホースの口','ホースの くち'], p_sensor:['センサー','センサー'],
   f_perfect:['ぴったり！','ぴったり！'], f_good:['OK！','OK！'], f_thin:['うすい…','うすい…'], f_burr:['バリが出た…','バリが でた…'],
   f_part:['取り付けOK！','とりつけ OK！'], f_wrong:['誤組み付け…','ぶひん ちがい…'], f_late:['欠品…','まにあわない…'],
   f_inspOk:['良品！','りょうひん！'],
   f_miss:['見のがし…','みのがし…'], f_waste:['良品をすてた…','りょうひんを\nすてた…'],
-  f_load:['積んだ！','つんだ！'], f_drop:['落とした…','おとした…'],
+  f_load:['積んだ！','つんだ！'], f_drop:['落とした…','おとした…'], f_crash:['荷崩れ…','にくずれ…'],
   dayEnd:['{0} おわり','{0} おわり'],
   lbShip:['出荷','しゅっか'], lbRate:['良品率','りょうひんりつ'], lbMiss:['見のがし','みのがし'],
   unitShip:['{0}台','{0}だい'], unitMiss:['{0}件','{0}けん'],
@@ -487,11 +487,11 @@ const weldN = d => d >= 3 ? 5 : d === 2 ? 4 : 3;
 const partN = d => [1, 2, 2, 3, 3][di(d)];
 const MACHINE_RATE = 0.25;
 // 視察イベント：監督者（シビア）・社長（激シビア）。その1台の5工程すべてが対象
-// weld：溶着の許容幅（秒）、weldVis：針が見える時間の倍率、assy：製品が流れ去るまでの時間の倍率
+// ship：フォークリフトを止める位置の許容幅（ドット）、shipY：フォークの高さの許容幅（ドット）、weld：溶着の許容幅（秒）、weldVis：針が見える時間の倍率、assy：製品が流れ去るまでの時間の倍率
 const EV = {
-  none: { band: 1, weld: 0.3, weldVis: 1, assy: 1, insp: 1, ship: 18, mul: 1 },
-  boss: { band: 0.6, weld: 0.2, weldVis: 0.7, assy: 0.8, insp: 0.75, ship: 12, mul: 1.5 },
-  pres: { band: 0.35, weld: 0.15, weldVis: 0.5, assy: 0.65, insp: 0.55, ship: 8, mul: 2 },
+  none: { band: 1, weld: 0.3, weldVis: 1, assy: 1, insp: 1, ship: 18, shipY: 4, mul: 1 },
+  boss: { band: 0.6, weld: 0.2, weldVis: 0.7, assy: 0.8, insp: 0.75, ship: 12, shipY: 3, mul: 1.5 },
+  pres: { band: 0.35, weld: 0.15, weldVis: 0.5, assy: 0.65, insp: 0.55, ship: 8, shipY: 2, mul: 2 },
 };
 function rollEvent() {
   if (G.forceEv !== undefined) return G.forceEv;   // テスト用
@@ -853,66 +853,96 @@ STAGES.insp = {
   },
 };
 
-// --- ⑤ 出荷：揺れる荷台の上に来たらタップ
+// --- ⑤ 出荷：フォークリフトで積む（①荷台の上で止める → ②フォークを積む高さで止める）
 const REVEAL = 1.4;   // 検査の後、不良の場所を見せる時間
-const BED_W = 52, SLOTS = [[-17, 0], [0, 0], [17, 0], [-9, 1], [9, 1]];
+const BED_W = 36, SLOTS = [[-9, 0], [9, 0], [-9, 1], [9, 1], [0, 2]];   // 荷台：下段2・中段2・上段1
 STAGES.ship = {
   hint: () => t('h_ship'),
-  init(st) { st.box = { x: W / 2, y: this.bedTop() - 58, vy: 0, s: 'hang' }; },
-  ground() { return PB - 2; },
+  init(st) {
+    st.s = 'drive'; st.x = this.minX(); st.dir = 1; st.lift = 0; st.vy = 0; st.by = this.ground() - 3;   // st.x：箱の中心、st.by：箱の底
+    st.step = 0;
+  },
+  ground() { return Math.floor((PB - 22) / SZ); },   // ここから下の出荷の座標は SZ 倍で描くときの座標（ヒントの文字と重ならないよう少し上に）
   bedTop() { return this.ground() - 16; },
+  minX() { return Math.max(6, truckX() - BED_W / 2 - 90); },   // 走る範囲（画面が広くても同じ幅）
+  slot() { const n = Math.min(G.stats.shipped, SLOTS.length - 1); return { x: truckX() + SLOTS[n][0], y: this.bedTop() - 12 * SLOTS[n][1] }; },   // 次に積む位置（箱の中心・箱の底）
+  liftTop() { return this.bedTop() - 24 - 20; },
   update(st, dt) {
     if (st.mode === 'enter') { if (st.t >= 0.3) { st.mode = 'play'; st.t = 0; } }
-    moveTruck(dt);
-    const b = st.box;
-    if (st.mode === 'play' && b.s === 'hang' && st.t > 7) this.tap(st);   // 待ちすぎたら自動で落とす
-    if (b.s === 'fall' || b.s === 'lost') {
-      b.vy += 900 * dt; b.y += b.vy * dt;
-      const tr = G.truck, n = G.stats.shipped;
-      if (b.s === 'fall' && n < SLOTS.length) {
-        const land = this.bedTop() - 12 * (SLOTS[n][1] + 1);
-        if (b.y + 12 >= land) {
-          if (Math.abs(b.x - tr.x) <= evOf().ship) {
-            G.stats.shipped++; if (st.badTank) G.stats.shippedBad++;
-            addScore(pts(20)); sLoad(); b.s = 'done'; finishStage(t('f_load') + '\n+' + pts(20), 'good', 0.5);
-          } else b.s = 'lost';
-        }
-      }
-      if (b.s === 'lost' && b.y + 12 >= this.ground()) {
-        b.y = this.ground() - 4; b.s = 'crash'; G.stats.dropped++; addScore(-10); sDrop();
-        burst(b.x, b.y, ['T', 'O', 'Y'], 12); finishStage(t('f_drop') + '\n-10', 'bad', 0.7);
-      }
+    if (st.mode === 'play' && st.s === 'drive') {   // 往復で走る
+      const min = this.minX(), max = truckX() + BED_W / 2;
+      st.x += st.dir * 50 * G.sp * dt;
+      if (st.x > max) { st.x = max; st.dir = -1; }
+      if (st.x < min) { st.x = min; st.dir = 1; }
+      if (st.t > 7) this.tap(st);   // 待ちすぎたら自動で止める
+    } else if (st.mode === 'play' && st.s === 'lift') {   // フォークが上がっていく
+      st.by -= 30 * G.sp * dt;
+      if (st.by <= this.liftTop()) { st.by = this.liftTop(); this.tap(st); }   // 一番上まで：高すぎ
+    } else if (st.s === 'fall' || st.s === 'tumble') {
+      st.vy += 600 * dt; st.by += st.vy * dt;
+      if (st.s === 'tumble') st.x += 20 * dt;
+      if (st.by >= this.ground()) { st.by = this.ground(); st.s = 'crash'; sDrop(); burst(st.x * SZ, (st.by - 4) * SZ, ['T', 'O', 'Y'], 12); }
     }
   },
   tap(st) {
-    if (st.mode !== 'play' || st.box.s !== 'hang') return;
-    st.box.s = 'fall'; st.badTank = isBad(G.tank); sTap();
+    if (st.mode !== 'play') return;
+    const sl = this.slot();
+    if (st.s === 'drive') {
+      sTap();
+      if (Math.abs(st.x - sl.x) > evOf().ship) return this.fail(st, 'fall');   // 位置ずれ：落とす
+      st.s = 'lift'; st.t = 0;
+    } else if (st.s === 'lift') {
+      const diff = st.by - sl.y;   // ＋：低い（荷台にぶつかる）、－：高い（落とす）
+      if (Math.abs(diff) <= evOf().shipY) {
+        G.stats.shipped++; if (isBad(G.tank)) G.stats.shippedBad++;
+        st.s = 'done'; addScore(pts(20)); sLoad(); finishStage(t('f_load') + '\n+' + pts(20), 'good', 0.5);
+      } else this.fail(st, diff > 0 ? 'tumble' : 'fall');
+    }
+  },
+  fail(st, kind) {
+    st.s = kind; st.vy = 0; G.stats.dropped++; addScore(-10); sBad();
+    finishStage(t(kind === 'tumble' ? 'f_crash' : 'f_drop') + '\n-10', 'bad', 0.9);
   },
   draw(st) {
-    // クレーン
-    R(ctx, 0, PT + 4, W, 4, 'D'); R(ctx, 0, PT + 4, W, 1, 'S');
-    const b = st.box, cx = W / 2;
-    R(ctx, cx - 6, PT + 8, 12, 5, 'Y'); R(ctx, cx - 6, PT + 12, 12, 1, 'O');
-    if (b.s === 'hang') { R(ctx, cx, PT + 13, 1, b.y - PT - 13, 'S'); R(ctx, cx - 2, b.y - 2, 5, 2, 'S'); }
-    else R(ctx, cx - 1, PT + 13, 3, 4, 'S');
+    ctx.save(); ctx.scale(SZ, SZ);   // 出荷の場面だけ2倍で描く
+    this.drawScene(st);
+    ctx.restore();
+  },
+  drawScene(st) {
+    const gg = this.ground(); R(ctx, 0, gg, shipW(), 2, 'D'); R(ctx, 0, gg, shipW(), 1, 'S');   // 積み場の床
     drawTruck();
-    if (b.s === 'crash') { R(ctx, b.x - 9, b.y, 18, 4, 'T'); R(ctx, b.x - 9, b.y, 18, 1, 'Y'); }
-    else if (b.s !== 'done') drawBox(b.x, b.y);
+    if (st.s === 'done') return;
+    const g = this.ground();
+    // 積む位置の目印（点線）
+    if (st.mode === 'play' && (st.s === 'drive' || st.s === 'lift')) { const sl = this.slot(); for (let y = sl.y - 12; y < sl.y; y += 3) { R(ctx, sl.x - 9, y, 1, 1, 'Y'); R(ctx, sl.x + 8, y, 1, 1, 'Y'); } }
+    if (st.s === 'crash') { R(ctx, st.x - 9, g - 4, 18, 4, 'T'); R(ctx, st.x - 9, g - 4, 18, 1, 'Y'); }
+    const carrying = st.s === 'drive' || st.s === 'lift';
+    drawForklift(st.x, carrying ? st.by : g - 3);
+    if (carrying || st.s === 'fall' || st.s === 'tumble') drawBox(st.x, st.by - 12);
   },
 };
+// フォークリフト（右向き）。fx：フォークに載せた箱の中心、fy：フォークの高さ（箱の底）
+function drawForklift(fx, fy) {
+  const g = STAGES.ship.ground(), x = Math.round(fx), mast = x - 11;
+  R(ctx, mast, g - 46, 3, 44, 'D'); R(ctx, mast, g - 46, 1, 44, 'S');          // マスト
+  R(ctx, mast, Math.round(fy), 20, 2, 'S'); R(ctx, mast + 2, Math.round(fy) - 6, 2, 6, 'S');   // フォーク
+  R(ctx, x - 27, g - 14, 16, 10, 'O'); R(ctx, x - 27, g - 14, 16, 1, 'Y');      // 車体
+  R(ctx, x - 26, g - 25, 1, 11, 'E'); R(ctx, x - 14, g - 25, 1, 11, 'E'); R(ctx, x - 26, g - 26, 13, 2, 'E');   // 屋根
+  R(ctx, x - 22, g - 20, 5, 6, 'B');                                           // 運転する人
+  R(ctx, x - 30, g - 12, 3, 6, 'D');                                           // おもり
+  for (const wx of [x - 23, x - 14]) { R(ctx, wx - 3, g - 6, 6, 6, 'K'); R(ctx, wx - 1, g - 4, 2, 2, 'S'); }
+}
 function drawBox(x, y) {
   x = Math.round(x - 8); y = Math.round(y);
   R(ctx, x, y, 16, 12, 'E'); R(ctx, x + 1, y + 1, 14, 10, 'T'); R(ctx, x + 7, y + 1, 2, 10, 'Y'); R(ctx, x + 1, y + 1, 14, 1, 'O');
 }
-function moveTruck(dt) {
-  const tr = G.truck, min = 30, max = W - 40;
-  if (tr.leaving) { tr.x += 120 * dt; return; }
-  tr.x += tr.dir * 40 * G.sp * dt;
-  if (tr.x > max) { tr.x = max; tr.dir = -1; }
-  if (tr.x < min) { tr.x = min; tr.dir = 1; }
-}
+// 出荷の場面の倍率と、トラックの位置（ローカル座標）。狭い画面では運転席を右にはみ出させて荷台だけ見せる
+const SZ = 2;
+const shipW = () => Math.floor(W / SZ);
+function truckX() { return shipW() - BED_W / 2 - 18 + G.truck.leave; }   // 運転席まで画面に入る位置
+function moveTruck(dt) { const tr = G.truck; if (tr.leaving) tr.leave += 120 * dt; }   // トラックは止まっていて、1日の終わりに走り去る
 function drawTruck() {
-  const tr = G.truck, g = STAGES.ship.ground(), x = Math.round(tr.x), top = STAGES.ship.bedTop();
+  const g = STAGES.ship.ground(), x = Math.round(truckX()), top = STAGES.ship.bedTop();
   // 荷台
   R(ctx, x - BED_W / 2, top, BED_W, 4, 'D'); R(ctx, x - BED_W / 2, top, BED_W, 1, 'S');
   R(ctx, x - BED_W / 2, top - 6, 2, 6, 'D');
@@ -928,7 +958,7 @@ function startDay(day) {
   G.gid++; G.day = day; G.sp = speedOf(day); G.idx = 0; G.score = 0; G.max = 0; G.presUsed = false;
   G.presTank = Math.floor(Math.random() * 5);   // 金曜日：社長が来る台
   G.stats = { good: 0, missed: 0, wasted: 0, shipped: 0, shippedBad: 0, dropped: 0 };
-  G.truck = { x: W / 2, dir: 1, leaving: false };
+  G.truck = { leave: 0, leaving: false };   // 画面の右に止まっている（位置は truckX()）
   G.tank = newTank(); G.running = true; G.paused = false;
   sparks.length = 0;
   $('startScreen').classList.remove('show'); $('resultScreen').classList.remove('show');
@@ -1014,7 +1044,7 @@ function update(dt) {
   const st = G.st; st.t += dt;
   if (G.phase === 'daystart') { if (st.t >= 1.3) startTank(); return; }
   if (G.phase === 'evstart') { if (st.t >= 1.6) beginStage('mold'); return; }
-  if (G.phase === 'dayend') { moveTruck(dt); if (G.truck.x > W + 90 && st.t > 1.3) showResult(); return; }
+  if (G.phase === 'dayend') { moveTruck(dt); if (truckX() - BED_W / 2 > shipW() && st.t > 1.3) showResult(); return; }
   const S = STAGES[G.phase];
   if (st.mode === 'enter' && S.slide) {
     st.ox = Math.round(-W * (1 - ease(st.t / 0.4)));
@@ -1036,7 +1066,7 @@ function draw() {
     const span = TW + 24, off = Math.floor(beltPhase) % span;
     for (let x = -span + off; x < W; x += span) drawTank(demo, x, y - TH + 2, 1);
   } else if (G.phase === 'dayend') {
-    STAGES.ship.draw({ box: { s: 'done', x: 0, y: 0 } });
+    STAGES.ship.draw({ s: 'done' });
   } else if (G.phase === 'evstart') {   // 視察に来た人を大きく
     const m = VISITOR[G.tank.ev], r = cv.getBoundingClientRect(), bn = $('banner').getBoundingClientRect();
     const top = bn.height ? Math.ceil((bn.bottom - r.top) * H / r.height) + 4 : PT;   // バナーの下から
