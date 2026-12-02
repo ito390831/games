@@ -828,17 +828,32 @@ STAGES.insp = {
     const s = G.stats;
     if (!st.bad) s.good++;
     if (ok && !st.bad) { addScore(pts(30)); sGood(); finishStage(t('f_inspOk') + '\n+' + pts(30), 'good'); }
-    else if (!ok && st.bad) { addScore(pts(30)); sPerfect(); st.ng = true; st.reveal = true; finishStage(t('f_found') + ' +' + pts(30), 'good low', REVEAL + 0.5); setHint(this.reasons()); }
+    else if (!ok && st.bad) { addScore(pts(30)); sPerfect(); st.ng = true; st.reveal = true; finishStage(t('f_found') + ' +' + pts(30), 'good low', REVEAL + 0.9); setHint(this.reasons()); }
     else if (ok && st.bad) { addScore(-50); s.missed++; sBad(); st.reveal = true; finishStage(t('f_miss') + ' -50', 'bad low', REVEAL + 0.4); setHint(this.reasons()); }
-    else { addScore(-20); s.wasted++; sBad(); st.ng = true; finishStage(t('f_waste') + '\n-20', 'bad', 0.9); }
+    else { addScore(-20); s.wasted++; sBad(); st.ng = true; finishStage(t('f_waste') + '\n-20', 'bad', 1.4); }
   },
+  bin(lay) { const w = TW * 2 + 16, h = 40; return { x: Math.round(lay.tx + TW - w / 2), y: PB - h, w, h }; },   // 赤箱：タンクより一回り大きく、画面の下に
   draw(st) {
     const lay = this.lay(), ty = lay.ty, tx = lay.tx;
     drawBelt(ty + TH * 2 - 6, st.mode === 'enter' || st.mode === 'leave', lay.mode === 'side' ? tx - 8 : 0);
-    // NG の箱
-    if (st.ng) { const bx = W / 2 - 24, by = PB - 18; R(ctx, bx, by, 48, 18, 'R'); R(ctx, bx + 2, by + 2, 44, 3, 'K'); }
-    const dy = Math.round(st.drop * st.drop * 300);
+    // 赤箱（不良品を入れる箱）：奥（口）→ タンク → 手前の壁の順に描いて、箱に入っていくように見せる
+    const bin = st.ng ? this.bin(lay) : null;
+    if (bin) { R(ctx, bin.x, bin.y, bin.w, bin.h, 'R'); R(ctx, bin.x + 3, bin.y + 2, bin.w - 6, 6, 'K'); }
+    let dy = Math.round(st.drop * st.drop * 450);
+    if (bin) {
+      const maxDy = bin.y + bin.h - ty;   // タンクがすっかり箱の中に沈むまで
+      if (!st.landed && ty + 44 * 2 + dy >= bin.y + 8) { st.landed = true; sDrop(); burst(tx + TW, bin.y + 4, ['S', 'D', 'W'], 14, 50); }   // 箱に入った瞬間
+      dy = Math.min(dy, maxDy);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, bin.y + bin.h - 2); ctx.clip();   // 箱の底より下は見せない
+    }
     drawTank(G.tank, tx + st.ox, ty + dy);
+    if (bin) ctx.restore();
+    if (bin) {
+      R(ctx, bin.x, bin.y + 8, bin.w, bin.h - 8, 'R'); R(ctx, bin.x, bin.y + 8, bin.w, 2, 'P'); R(ctx, bin.x, bin.y + bin.h - 2, bin.w, 2, '#9a1f28');
+      R(ctx, bin.x, bin.y, 2, bin.h, '#9a1f28'); R(ctx, bin.x + bin.w - 2, bin.y, 2, bin.h, '#9a1f28');
+      const lx = Math.round(bin.x + bin.w / 2 - 11), ly = bin.y + 13;   // 「NG」の文字
+      spr(ctx, NG_TXT, lx, ly, 2, { '#': 'W' });
+    }
     if (st.reveal && st.drop === 0 && Math.floor(st.t * 6) % 2 === 0) {   // 不良の場所を赤い枠で点滅
       for (const d of G.tank.defects) for (const b of defectBoxes(d)) {
         const x = tx + st.ox + b.x * 2 - 2, y = ty + b.y * 2 - 2, w = b.w * 2 + 4, h = b.h * 2 + 4;
@@ -855,6 +870,7 @@ STAGES.insp = {
 
 // --- ⑤ 出荷：フォークリフトで積む（①荷台の上で止める → ②フォークを積む高さで止める）
 const FORK_K = 0.8;   // フォークリフトの速さ（遊んでみて全曜日2割遅く）
+const NG_TXT = ['#...#..###.', '##..#.#....', '#.#.#.#.###', '#..##.#...#', '#...#..###.'];   // 赤箱の「NG」
 const REVEAL = 1.4;   // 検査の後、不良の場所を見せる時間
 const BED_W = 36, SLOTS = [[-9, 0], [9, 0], [-9, 1], [9, 1], [0, 2]];   // 荷台：下段2・中段2・上段1
 STAGES.ship = {
