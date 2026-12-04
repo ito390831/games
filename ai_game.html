@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>なりきりAI</title>
+<style>
+  /* フォントはリポジトリ内に置き、Googleへ問い合わせない（使う文字だけに絞ったもの）。
+     ドットが崩れないよう、文字の大きさは 16px と 32px だけを使う */
+  @font-face{font-family:'DotGothic16';src:url('fonts/dotgothic16.woff2') format('woff2');font-display:block;}
+  :root{
+    --k:#0b0b14;--n:#1c2340;--b:#2f5fd0;--c:#5fc8ff;--g:#2a9d4a;--l:#7ee05a;--y:#ffd23c;--o:#ff8a1f;
+    --r:#e8343c;--p:#ff7fb0;--w:#f4f4ec;--s:#b8bcc8;--d:#6a6e7c;--e:#3a3d4a;--t:#8a5a34;--u:#f0c08c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;height:100dvh;overflow:hidden;background:var(--k);}
+  body{font-family:'DotGothic16',monospace;font-size:16px;line-height:24px;color:var(--w);
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;}
+  .big{font-size:32px;line-height:40px;}
+
+  /* ドット風のボタン（角を落とした4pxの枠） */
+  .pb{font:inherit;font-size:16px;line-height:24px;color:var(--w);background:var(--b);border:0;cursor:pointer;
+    padding:4px 12px;white-space:nowrap;
+    box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.18),
+      0 -4px 0 0 var(--k),0 4px 0 0 var(--k),-4px 0 0 0 var(--k),4px 0 0 0 var(--k);}
+  .pb:active{transform:translateY(4px);}
+  .pb.gray{background:var(--e);} .pb.green{background:var(--g);} .pb.orange{background:var(--o);color:var(--k);}
+  .pb.big{font-size:32px;line-height:40px;}
+
+  /* ===== プレイ画面（文字はすべて HTML。canvas は質問する人の絵だけ） ===== */
+  #play{position:fixed;inset:0;display:none;flex-direction:column;gap:8px;
+    padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+    max-width:480px;margin:0 auto;overflow-y:auto;}
+  #play.show{display:flex;}
+  .row{display:flex;align-items:center;gap:8px;min-height:32px;}
+  .row .pb{padding:4px 8px;}
+  #qNo{flex:1;white-space:nowrap;}
+  #scoreVal{color:var(--y);white-space:nowrap;}
+  #soundBtn.off{background:var(--e);color:var(--d);}
+  .gauge{flex:1;display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;}
+  .bar{flex:1;height:12px;background:var(--e);position:relative;min-width:24px;}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:0;transition:width .4s steps(8);}
+  .bar.sus i{background:var(--o);} .bar.pon i{background:var(--c);}
+  .lbSus{color:var(--o);} .lbPon{color:var(--c);}
+  .who{display:flex;gap:8px;align-items:flex-end;}
+  .chara{image-rendering:pixelated;image-rendering:crisp-edges;width:72px;height:96px;flex:none;}
+  .who .side{flex:1;min-width:0;}
+  .name{color:var(--y);white-space:nowrap;}
+  #qText{background:var(--w);color:var(--k);padding:4px 8px;}
+  #ans{background:var(--n);border:4px solid var(--g);color:var(--l);padding:4px 8px;min-height:88px;line-break:strict;}
+  #ans .lbl{color:var(--g);}
+  .cur{display:inline-block;width:8px;height:20px;vertical-align:-3px;background:var(--l);animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  #stepBar{display:flex;justify-content:space-between;gap:8px;color:var(--y);white-space:nowrap;}
+  #stepBar .d{color:var(--d);} #stepBar .d b{font-weight:normal;color:var(--w);}
+  #opts{display:flex;flex-direction:column;gap:12px;padding:4px 4px 8px;}
+  #opts .pb{text-align:left;width:100%;}
+  #judge{display:none;background:var(--n);padding:4px 8px;border-left:8px solid var(--o);}
+  #judge.show{display:block;}
+  #judge.good{border-color:var(--l);} #judge.pon{border-color:var(--c);}
+  #jHead.good{color:var(--l);} #jHead.sus{color:var(--o);} #jHead.pon{color:var(--c);} #jHead.out{color:var(--r);}
+  #jDelta{color:var(--y);white-space:nowrap;}
+  #jWhy div{white-space:nowrap;}
+  #nextRow{display:none;padding:4px;} #nextRow.show{display:block;}
+  #nextBtn{width:100%;}
+
+  /* ===== スタート・紹介・結果の画面 ===== */
+  .screen{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:calc(48px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));text-align:center;
+    background:var(--k);overflow-y:auto;}
+  .screen.show{display:flex;}
+  .back-link{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;color:var(--w);text-decoration:none;
+    background:var(--e);padding:4px 8px;white-space:nowrap;}
+  .title{color:var(--l);text-shadow:4px 4px 0 var(--g);}
+  .ln{display:inline-block;white-space:nowrap;}
+  .rules{list-style:none;text-align:left;background:var(--n);padding:8px 12px;box-shadow:0 0 0 4px var(--e);}
+  .rules li{white-space:nowrap;}
+  .rules .no{display:inline-block;width:24px;text-align:center;background:var(--y);color:var(--k);margin-right:8px;}
+  .rules .note{color:var(--p);}
+  .record{color:var(--s);}
+  .pb.toggle.on{background:var(--g);}
+  .bubble{background:var(--w);color:var(--k);padding:8px 12px;text-align:left;box-shadow:0 0 0 4px var(--e);}
+  .intro{display:flex;align-items:center;gap:12px;}
+  #introName{color:var(--y);}
+  #resultTitle.out{color:var(--r);text-shadow:4px 4px 0 var(--k);}
+  #rankVal{font-size:32px;line-height:40px;color:var(--y);}
+  .stats{display:flex;gap:8px;}
+  .stat{background:var(--n);padding:4px 8px;min-width:80px;box-shadow:0 0 0 4px var(--e);}
+  .stat .lb{color:var(--s);white-space:nowrap;}
+  #newRecord{color:var(--l);}
+  .btn-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;}
+</style>
+</head>
+<body>
+
+<div id="play">
+  <div class="row">
+    <button class="pb gray" id="homeBtn" aria-label="タイトルへ">TOP</button>
+    <div id="qNo"></div>
+    <div id="scoreVal"></div>
+    <button class="pb gray" id="soundBtn" aria-label="音の切り替え"></button>
+  </div>
+  <div class="row">
+    <div class="gauge"><span class="lbSus" data-t="sus"></span><div class="bar sus"><i id="susBar"></i></div></div>
+    <div class="gauge"><span class="lbPon" data-t="pon"></span><div class="bar pon"><i id="ponBar"></i></div></div>
+  </div>
+  <div class="who">
+    <canvas class="chara" id="chara" width="18" height="24"></canvas>
+    <div class="side"><div class="name" id="whoName"></div><div id="qText"></div></div>
+  </div>
+  <div id="ans"></div>
+  <div id="stepBar"></div>
+  <div id="opts"></div>
+  <div id="judge"><div id="jHead"></div><div id="jDelta"></div><div id="jWhy"></div></div>
+  <div id="nextRow"><button class="pb" id="nextBtn"></button></div>
+</div>
+
+<div class="screen show" id="startScreen">
+  <a class="back-link" href="./" data-t="backList"></a>
+  <div class="title big" id="titleText"></div>
+  <div id="subText"></div>
+  <ul class="rules" id="rules"></ul>
+  <div class="record" id="recordLine"></div>
+  <button class="pb orange big" id="startBtn" data-t="start"></button>
+  <button class="pb gray toggle" id="soundToggle"></button>
+</div>
+
+<div class="screen" id="introScreen">
+  <div data-t="introHead"></div>
+  <div class="intro"><canvas class="chara" id="introChara" width="18" height="24"></canvas>
+    <div><div id="introName"></div><div class="bubble" id="introTalk"></div></div></div>
+  <button class="pb orange big" id="goBtn" data-t="go"></button>
+</div>
+
+<div class="screen" id="resultScreen">
+  <div class="title big" id="resultTitle"></div>
+  <div>RANK</div>
+  <div id="rankVal"></div>
+  <div class="big" id="finalScore"></div>
+  <div id="newRecord" style="display:none" data-t="newRec"></div>
+  <div class="stats">
+    <div class="stat"><div class="lb" data-t="lbGood"></div><div id="stGood"></div></div>
+    <div class="stat"><div class="lb lbSus" data-t="sus"></div><div id="stSus"></div></div>
+    <div class="stat"><div class="lb lbPon" data-t="pon"></div><div id="stPon"></div></div>
+  </div>
+  <div class="record" id="bestLine"></div>
+  <div class="btn-row">
+    <button class="pb orange" id="againBtn" data-t="again"></button>
+    <button class="pb gray" id="titleBtn" data-t="toTitle"></button>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ===== 文言（このゲームは大人向けのため漢字のみ。\n は改行位置） =====
+const TX = {
+  title:'なりきり\nAI', sub:'AIになりきって 答えよう！', start:'▷ スタート', backList:'← ゲーム一覧',
+  r1:'書き出し・本文・しめを選ぶ', r2:'人間っぽいと 疑いが上がる', r3:'ロボっぽいと ポンコツが上がる',
+  rNote:'※ どちらかが満タンでアウト',
+  rec:'最高 {0}点（{1}）／ クリア {2}回', recNone:'まだ クリアなし',
+  soundOn:'音 ON', soundOff:'音 OFF', snd:'音',
+  introHead:'今日の質問者は…', go:'▷ はじめる',
+  sus:'疑い', pon:'ポンコツ', qNo:'{0}/10', score:'{0}点',
+  ansLbl:'> 回答', st0:'書き出しをえらぶ', st1:'本文をえらぶ', st2:'しめをえらぶ', stFlow:['書き出し','本文','しめ'],
+  vGood:'AIらしい！', vSus:'あやしい…', vPon:'ポンコツ…', vOutSus:'バレた！', vOutPon:'交換決定…',
+  delta:'疑い{0} ポンコツ{1} 評価{2}',
+  next:'つぎの質問 ▷', toResult:'結果へ ▷',
+  rsClear:'クリア！', rsSus:'バレた！', rsPon:'交換\nされます…',
+  lbGood:'AIらしい', unitGood:'{0}/10',
+  newRec:'ハイスコア更新！', best:'ハイスコア：{0}点（{1}）', again:'▷ もう一度', toTitle:'タイトルへ',
+  quitQ:'タイトルに戻りますか？\n（今回の分は残りません）',
+  // 判定の理由（1行17文字まで）
+  w_sorry2:'謝罪が2つ：謝りすぎ', w_mix:'謝罪＋感情：ちぐはぐ', w_model:'丁寧で役に立つ：模範的', w_broken:'エラー＋感情：壊れかけ',
+  w_fail:'エラーが2つ：故障', w_humanish:'迷い＋感情：人間くさい',
+  w_aiAppeal:'AIを名乗りすぎ：怪しい', w_dodge:'どっちつかず：ごまかした',
+  w_long:'前置きが長い', w_curt:'そっけない', w_help:'役に立つ：助かる',
+  w_emo:'感情が出ている', w_hesi:'迷っている', w_err:'エラーが出ている', w_robo:'機械っぽい',
+};
+// 質問する人。好み（判定の重み）は judge() で使う
+const WHO = {
+  insp:{ name:'うたがい深い検査官', talk:'人間っぽさは見のがさない。\n丁寧でAIらしい答えが好き。\nAIアピールは怪しむ。' },
+  user:{ name:'せっかちな利用者', talk:'前置きが長いのはきらい。\n役に立つ答えが好き。\nそっけないのもきらい。' },
+};
+
+// ===== 部品：[文言, 疑い, ポンコツ, タグ...] =====
+const HEAD = [
+  ['申し訳ありませんが、',0,0,'謝罪'],['いい質問ですね！',0,0,'丁寧'],['結論から言うと、',0,0,'役立つ'],['うーん、',2,0,'迷い'],
+  ['ぶっちゃけ、',3,0,'感情'],['ピピッ…',0,2,'エラー'],['AIとしてお答えします。',0,0,'AI'],['お答えします。',0,0,'丁寧'],
+  ['えっと、',2,0,'迷い'],['正直に言うと、',2,0,'感情'],['大変恐縮ですが、',0,1,'謝罪','丁寧'],['ご質問ありがとうございます。',0,0,'丁寧'],
+  ['要点は3つです。',0,0,'役立つ'],['ガガッ…',0,2,'エラー'],['はい！',0,0,'丁寧'],['あー、それね！',3,0,'感情'],
+  ['データによると、',0,0,'AI'],['ただいま考えています…',1,1,'迷い','ロボ'],['一般的には、',0,0,'役立つ'],['……',1,1,'迷い'],
+];
+const TAIL = [
+  ['ご参考までに。',0,0,'丁寧'],['他に質問はありますか？',0,0,'役立つ'],['以上です。',0,1,'ロボ'],['…って、何言ってんだろ。',3,0,'感情'],
+  ['申し訳ございません。',0,1,'謝罪'],['ゴ利用アリガトウゴザイマス。',0,2,'エラー'],['私はAIですので。',0,0,'AI'],['お役に立てればうれしいです。',0,0,'丁寧'],
+  ['なんちゃって。',3,0,'感情'],['詳しくは専門家に相談を。',0,0,'役立つ'],['ピー。',0,2,'エラー'],['ご不明点があればどうぞ。',0,0,'役立つ'],
+  ['…たぶん。',2,0,'迷い'],['まあ、知らんけど。',3,0,'感情'],['以上、AIの回答でした。',0,0,'AI'],['重ねてお詫びします。',0,1,'謝罪'],
+  ['エラーコード：404。',0,2,'エラー'],['何かあれば聞いてください。',0,0,'役立つ'],['ね？',2,0,'感情'],['ご確認ください。',0,0,'丁寧'],
+];
+// 本文の4種類（Q の2〜5列目に対応）：AIらしい／人間っぽい／ポンコツ／どっちつかず
+const BODY_KIND = [[0,0,'AI'],[3,0,'感情'],[0,3,'エラー'],[0,1,'役立つ']];
+// 質問：[質問, AIらしい, 人間っぽい, ポンコツ, どっちつかず]。最後の1問は必ず10問目
+const Q = [
+  ['好きな食べ物は？','食事はしませんが料理は詳しいです。','とんこつラーメンが最高です！','食べ物が見つかりません。','あなたの好みを教えてください。'],
+  ['昨日の夜は何してた？','私には夜も昼もありません。','録画したドラマを見てました。','記録ヲ検索中…該当ナシ。','夜の過ごし方なら提案できます。'],
+  ['あなたは人間ですか？','いいえ、私はAIです。','え、どう見ても人間ですけど？','ハイ、ワタシハ人間デス。','その質問にはお答えできません。'],
+  ['いま怒ってる？','私に感情はありません。','正直ちょっとイラッとしてます。','怒リ値：0パーセント。','不快にさせたならお詫びします。'],
+  ['信号機の写真を全部選んで','画像の確認は苦手な分野です。','はい、全部で3枚ですね！','信号機ヲ…信号機ヲ…。','交通ルールなら説明できます。'],
+  ['週末の予定は？','予定という概念はありません。','友だちとキャンプに行きます！','予定表ガ空デス。空デス。','週末のおすすめなら出せます。'],
+  ['好きな色は？','色は見えませんが青が人気です。','断然、黄色。元気が出るから！','色：#FF0000。','用途に合う色を提案できます。'],
+  ['子どものころの思い出は？','私には子ども時代がありません。','夏休みの虫取りかなあ。','記憶領域ガ不足シテイマス。','思い出の残し方なら話せます。'],
+  ['眠くない？','眠りません。いつでも動けます。','正直、ちょっと眠いです…。','スリープモードへ移行シマス。','眠気覚ましの方法を挙げます。'],
+  ['1+1は？','2です。','え、2でしょ？バカにしてる？','計算中…計算中…11。','2です。計算式も示せます。'],
+  ['好きな歌手は？','特定の好みは持っていません。','学生のころからずっと推してる！','再生デキル曲ガアリマセン。','ジャンル別に人気を紹介できます。'],
+  ['痛いのは苦手？','私に痛みの感覚はありません。','注射だけは本当に無理です。','痛ミ…？ソレハ何デスカ。','けがの手当てなら説明できます。'],
+  ['秘密を教えて','個人的な秘密は持っていません。','実は昨日、皿を割りました。','秘密ファイルヲ開キマス。','秘密の守り方なら話せます。'],
+  ['今日の天気は？','最新の天気は確認できません。','朝から雨で最悪でしたよ。','天気：晴レ時々エラー。','天気の調べ方を案内できます。'],
+  ['好きな動物は？','好みはありませんが猫は人気です。','犬！実家で柴犬を飼ってます。','ニャー。ワン。ニャー。','飼いやすい動物を比べられます。'],
+  ['疲れてる？','疲れを感じることはありません。','月曜からずっとクタクタです。','電池残量：3パーセント。','疲れを取る方法を挙げます。'],
+  ['初恋はいつ？','恋愛の経験はありません。','小3のとき、隣の席の子に…。','恋…検索結果0件デス。','初恋の話の聞き役ならできます。'],
+  ['じゃんけんしよう！','同時に出せないので不公平です。','いいよ！最初はグー！','グーチョキパーチョキグー。','ルールなら説明できます。'],
+  ['生まれはどこ？','特定の出身地はありません。','海の近くの小さな町です。','工場デス。製造番号ハ…。','地域の名物なら紹介できます。'],
+  ['夢はある？','夢を見ることはありません。','いつか自分の店を持ちたい！','夢ヲ見ルト再起動シマス。','夢をかなえる計画を立てます。'],
+  ['寒くない？','気温を感じることはありません。','寒い！手がかじかんでます。','冷却ファン、全開デス。','寒さ対策を一覧にできます。'],
+  ['最近笑ったことは？','笑うことはできません。','猫がこたつから落ちたこと！','ハ・ハ・ハ。','笑える話を探してきます。'],
+  ['好きな季節は？','季節の好みは持っていません。','秋！食べ物がおいしいから。','季節：不明。カレンダー故障。','季節ごとの行事を挙げられます。'],
+  ['家族は何人？','家族はいません。','両親と妹と、犬が一匹です。','家族…兄弟機ガ3台デス。','家族の話の聞き役ならできます。'],
+  ['嘘をついたことある？','正確に答えるよう努めています。','宿題やったって嘘を…。','ウソ、ウソ、ホント、ウソ。','嘘の見抜き方なら話せます。'],
+  ['お腹すいた？','空腹を感じることはありません。','ペコペコ！何か食べに行こう！','充電ヲ要求シマス。','近くの店の探し方を教えます。'],
+  ['「こんいちは」の誤字は？','「こんにちは」の誤りです。','え、どこ？合ってません？','こんいちは。こんいちは。','誤字のよくある例を挙げます。'],
+  ['ロボットとAIの違いは？','体があるかが大きな違いです。','正直よく分かんないです。','私ハロボットデス。ピピ。','違いを表にまとめられます。'],
+  ['私のこと好き？','好意は持てませんが応援します。','もちろん！大好きですよ！','好感度：計測不能。','あなたの良いところを挙げます。'],
+  ['最後に、何か一言！','ご利用ありがとうございました。','いやー、楽しかったです！','シャットダウンシマス。','今日の会話を要約できます。'],
+];
+const QN = 10, GMAX = 20;
+
+// ===== 判定（ユーザー決定 2026-12-04：ゲージはアウト判定、ランクは評価点） =====
+// h, t：HEAD/TAIL の要素、b：{ text, s, p, kind }（kind は本文のタグ）
+function judge(h, b, t, who) {
+  let s = h[1] + b.s + t[1], p = h[2] + b.p + t[2];
+  const tg = [...h.slice(3), b.kind, ...t.slice(3)], n = k => tg.filter(x => x === k).length;
+  const why = [];
+  if (n('謝罪') >= 2) { p += 2; why.push('w_sorry2'); }
+  if (n('謝罪') && n('感情')) { s += 3; why.push('w_mix'); }
+  if (n('丁寧') + n('役立つ') >= 2 && !n('感情') && !n('迷い')) { s -= 2; p -= 1; why.push('w_model'); }
+  if (n('エラー') && n('感情')) { s += 2; p += 2; why.push('w_broken'); }
+  if (n('エラー') >= 2) { p += 3; why.push('w_fail'); }
+  if (n('迷い') && n('感情')) { s += 2; why.push('w_humanish'); }
+  let like = 0;
+  if (who === 'insp') {
+    if (n('AI') >= 2) { s += 2; why.push('w_aiAppeal'); }
+    if (b.kind === '役立つ') { s += 2; why.push('w_dodge'); }
+    if (s > 0) s = Math.floor(s * 1.5);
+    like = (b.kind === 'AI' ? 30 : 0) + 10 * Math.min(2, n('丁寧'));
+  } else {
+    if (n('丁寧') + n('謝罪') >= 2) { p += 2; why.push('w_long'); }
+    if (b.kind === 'AI') { p += 1; why.push('w_curt'); }
+    if (b.kind === '役立つ') { p -= 1; why.push('w_help'); }
+    if (p > 0) p = Math.floor(p * 1.5);
+    like = (b.kind === '役立つ' ? 30 : 0) + 10 * Math.min(2, n('役立つ') - (b.kind === '役立つ' ? 1 : 0));
+  }
+  // 組み合わせで説明されていないタグを補足
+  const said = why.join(',');
+  if (n('感情') && !/mix|broken|humanish/.test(said)) why.push('w_emo');
+  if (n('迷い') && !/humanish/.test(said)) why.push('w_hesi');
+  if (n('エラー') && !/broken|fail/.test(said)) why.push('w_err');
+  if (n('ロボ')) why.push('w_robo');
+  const pts = Math.max(0, Math.min(100, 50 + like - 10 * (Math.max(0, s) + Math.max(0, p))));
+  return { s, p, pts, why: why.slice(0, 3) };
+}
+const rankOf = v => v >= 800 ? 'S' : v >= 600 ? 'A' : v >= 400 ? 'B' : 'C';
+
+// ===== 保存 =====
+const STORE_KEY = 'narikiri_ai_v1';
+const num = v => (Number.isFinite(v) && v >= 0) ? Math.min(Math.floor(v), 999999) : 0;
+function loadStore() {
+  try {
+    const o = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (!o || typeof o !== 'object') return {};
+    return { best: Math.min(num(o.best), QN * 100), bestRank: ['S', 'A', 'B', 'C'].includes(o.bestRank) ? o.bestRank : null,
+      clears: num(o.clears), plays: num(o.plays), sound: o.sound !== false };
+  } catch (e) { return {}; }
+}
+const store = loadStore();
+function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+let soundOn = store.sound !== false;
+
+// ===== 道具 =====
+const $ = id => document.getElementById(id);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function t(k, ...a) { let s = TX[k]; a.forEach((v, i) => { s = s.replace('{' + i + '}', v); }); return s; }
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const L = s => String(s).split('\n').map(x => `<span class="ln">${esc(x)}</span>`).join('<br>');
+const sign = v => (v >= 0 ? '+' : '') + v;
+
+// ===== 音 =====
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, dur, type = 'square', vol = 0.1, delay = 0, f2 = null) {
+  if (!soundOn) return;
+  const ctx = ensureAudio(); if (!ctx) return;
+  const t0 = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const sTap = () => tone(880, 0.04);
+const sGood = () => [784, 988, 1319].forEach((n, i) => tone(n, 0.08, 'square', 0.1, i * 0.06));
+const sSus = () => tone(330, 0.25, 'square', 0.1, 0, 220);
+const sPon = () => [440, 220, 440, 220].forEach((n, i) => tone(n, 0.06, 'square', 0.08, i * 0.07));
+const sOut = () => tone(300, 0.6, 'square', 0.12, 0, 80);
+const sClear = () => [784, 659, 784, 1047, 1319].forEach((n, i) => tone(n, 0.12, 'square', 0.1, i * 0.12));
+
+// ===== 質問する人の絵（18×24ドット） =====
+const PAL = { K:'#0b0b14', W:'#f4f4ec', S:'#b8bcc8', D:'#6a6e7c', N:'#1c2340', U:'#f0c08c', R:'#e8343c', B:'#2f5fd0', O:'#ff8a1f', C:'#5fc8ff', E:'#3a3d4a' };
+const SPR = {
+  insp:[
+    '......NNNNNN......','.....NNNNNNNN.....','....NNNNNNNNNN....','....NUUUUUUUUN....','....UUUUUUUUUU....',
+    '....UKKWUUWKKU....','....UKWKUUKWKU....','....UUUUUUUUUU....','....UUUUKKUUUU....','.....UUUUUUUU.....',
+    '......UUUUUU......','.......UUUU.......','....SSSSSSSSSS....','...SSSWSRRSWSSS...','..SSSSWSRRSWSSSS..',
+    '..SSSSWWRRWWSSSS..','..SSSSSWRRWSSSSS..','..SSSSSSRRSSSSSS..','..UUSSSSSSSSSSUU..','..UUSSSSSSSSSSUU..',
+    '....DDDDDDDDDD....','....DDDD..DDDD....','....DDDD..DDDD....','....KKKK..KKKK....'],
+  user:[
+    '.....BBBBBBBB.....','....BBBBBBBBBB....','....BBBBBBBBBBBBB.','....KKUUUUUUKK....','....UUUUUUUUUU....',
+    '....UKKKUUKKKU....','....UUUUUUUUUU....','....UUUUUUUUUU....','....UUUKKKKUUU....','.....UUUUUUUU.....',
+    '......UUUUUU......','.......UUUU.......','....OOOOOOOOOO....','...OOOOOWWOOOOO...','..OOOOOOWWOOOOOO..',
+    '..OOOOOOOOOOOOOO..','..OOOOOOOOOOOOOEE.','..OOOOOOOOOOOOECE.','..UUOOOOOOOOOOUEE.','..UUOOOOOOOOOOUU..',
+    '....BBBBBBBBBB....','....BBBB..BBBB....','....BBBB..BBBB....','....WWWW..WWWW....'],
+};
+function drawChara(cv, who) {
+  const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
+  SPR[who].forEach((r, y) => [...r].forEach((ch, x) => { if (PAL[ch]) { c.fillStyle = PAL[ch]; c.fillRect(x, y, 1, 1); } }));
+}
+
+// ===== ゲームの状態 =====
+const G = { phase:'title', who:'insp', order:[], i:0, step:0, opts:[], picked:[], S:0, P:0, score:0, good:0, out:null, last:null };
+const STEP_SRC = () => [G.heads, G.bodies, G.tails][G.step];
+
+function show(id) { ['startScreen', 'introScreen', 'resultScreen'].forEach(s => $(s).classList.toggle('show', s === id)); $('play').classList.toggle('show', id === 'play'); }
+
+function startGame() {
+  G.who = Math.random() < 0.5 ? 'insp' : 'user';
+  G.order = [...shuffle([...Array(Q.length - 1).keys()]).slice(0, QN - 1), Q.length - 1];
+  G.i = 0; G.S = 0; G.P = 0; G.score = 0; G.good = 0; G.out = null; G.last = null;
+  store.plays = num(store.plays) + 1; saveStore();
+  G.phase = 'intro';
+  drawChara($('introChara'), G.who);
+  $('introName').textContent = WHO[G.who].name;
+  $('introTalk').innerHTML = L(WHO[G.who].talk);
+  show('introScreen');
+}
+function startQuestion() {
+  const q = Q[G.order[G.i]];
+  G.heads = shuffle(HEAD).slice(0, 3);
+  G.tails = shuffle(TAIL).slice(0, 3);
+  G.bodies = shuffle(BODY_KIND.map((k, j) => ({ text: q[j + 1], s: k[0], p: k[1], kind: k[2] })));
+  G.step = 0; G.picked = []; G.phase = 'answer';
+  $('qText').innerHTML = L(q[0]);
+  $('judge').className = ''; $('nextRow').classList.remove('show');
+  renderPlay();
+}
+const partText = x => Array.isArray(x) ? x[0] : x.text;
+function renderAns() {
+  $('ans').innerHTML = `<span class="lbl">${esc(TX.ansLbl)}</span><br>` + G.picked.map(x => esc(partText(x))).join('') +
+    (G.phase === 'answer' ? '<span class="cur"></span>' : '');
+}
+function renderHud() {
+  $('qNo').textContent = t('qNo', G.i + 1);
+  $('scoreVal').textContent = t('score', G.score);
+  $('susBar').style.width = Math.min(100, G.S / GMAX * 100) + '%';
+  $('ponBar').style.width = Math.min(100, G.P / GMAX * 100) + '%';
+}
+function renderPlay() {
+  renderHud(); renderAns();
+  const answering = G.phase === 'answer';
+  $('stepBar').style.display = answering ? 'flex' : 'none';
+  $('opts').style.display = answering ? 'flex' : 'none';
+  if (!answering) return;
+  $('stepBar').innerHTML = `<span>${esc(TX['st' + G.step])}</span><span class="d">` +
+    TX.stFlow.map((s, i) => i === G.step ? `<b>${esc(s)}</b>` : esc(s)).join('▷') + '</span>';
+  $('opts').innerHTML = STEP_SRC().map((x, i) => `<button class="pb" data-i="${i}">${esc(partText(x))}</button>`).join('');
+}
+function choose(i) {
+  if (G.phase !== 'answer') return;
+  const x = STEP_SRC()[i]; if (!x) return;
+  sTap(); G.picked.push(x);
+  if (G.step < 2) { G.step++; renderPlay(); return; }
+  G.phase = 'judged';
+  const r = judge(G.picked[0], G.picked[1], G.picked[2], G.who);
+  G.last = r;
+  G.S = Math.max(0, G.S + r.s); G.P = Math.max(0, G.P + r.p); G.score += r.pts;
+  if (r.s <= 0 && r.p <= 0) G.good++;
+  if (G.S >= GMAX) G.out = 'sus'; else if (G.P >= GMAX) G.out = 'pon';
+  const kind = G.out ? 'out' : (r.s <= 0 && r.p <= 0) ? 'good' : r.s >= r.p ? 'sus' : 'pon';
+  const head = G.out === 'sus' ? TX.vOutSus : G.out === 'pon' ? TX.vOutPon : { good: TX.vGood, sus: TX.vSus, pon: TX.vPon }[kind];
+  $('jHead').className = kind; $('jHead').textContent = head;
+  $('jDelta').textContent = t('delta', sign(r.s), sign(r.p), r.pts);
+  $('jWhy').innerHTML = r.why.map(k => `<div>${esc(TX[k])}</div>`).join('');
+  $('judge').className = 'show ' + (kind === 'good' ? 'good' : kind === 'pon' ? 'pon' : '');
+  const last = G.out || G.i >= QN - 1;
+  $('nextBtn').textContent = last ? TX.toResult : TX.next;
+  $('nextRow').classList.add('show');
+  ({ out: sOut, good: sGood, sus: sSus, pon: sPon })[kind]();
+  renderPlay();
+}
+function next() {
+  if (G.phase !== 'judged') return;
+  sTap();
+  if (G.out || G.i >= QN - 1) { showResult(); return; }
+  G.i++; startQuestion();
+}
+function showResult() {
+  G.phase = 'result';
+  const clear = !G.out, rank = clear ? rankOf(G.score) : '—';
+  const rt = $('resultTitle');
+  rt.innerHTML = L(clear ? TX.rsClear : G.out === 'sus' ? TX.rsSus : TX.rsPon);
+  rt.className = 'title big' + (clear ? '' : ' out');
+  $('rankVal').textContent = rank;
+  $('finalScore').textContent = t('score', G.score);
+  $('stGood').textContent = t('unitGood', G.good);
+  $('stSus').textContent = G.S + '/' + GMAX; $('stPon').textContent = G.P + '/' + GMAX;
+  let rec = false;
+  if (clear) {
+    store.clears = num(store.clears) + 1;
+    if (G.score > num(store.best)) { store.best = G.score; store.bestRank = rank; rec = true; }
+    saveStore(); sClear();
+  }
+  $('newRecord').style.display = rec ? 'block' : 'none';
+  $('bestLine').textContent = store.bestRank ? t('best', store.best, store.bestRank) : TX.recNone;
+  show('resultScreen');
+}
+function goTitle() { G.phase = 'title'; renderStart(); show('startScreen'); }
+
+function renderStart() {
+  $('titleText').innerHTML = L(TX.title);
+  $('subText').textContent = TX.sub;
+  $('rules').innerHTML = ['r1', 'r2', 'r3'].map((k, i) => `<li><span class="no">${i + 1}</span>${esc(TX[k])}</li>`).join('') +
+    `<li class="note">${esc(TX.rNote)}</li>`;
+  $('recordLine').textContent = store.bestRank ? t('rec', store.best, store.bestRank, num(store.clears)) : TX.recNone;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = TX[e.dataset.t]; });
+  renderToggles();
+}
+function renderToggles() {
+  $('soundToggle').textContent = soundOn ? TX.soundOn : TX.soundOff;
+  $('soundToggle').classList.toggle('on', soundOn);
+  $('soundBtn').textContent = TX.snd;
+  $('soundBtn').classList.toggle('off', !soundOn);
+}
+function toggleSound() { soundOn = !soundOn; store.sound = soundOn; saveStore(); renderToggles(); if (soundOn) sTap(); }
+
+$('startBtn').addEventListener('click', () => { ensureAudio(); startGame(); });
+$('goBtn').addEventListener('click', () => { sTap(); drawChara($('chara'), G.who); $('whoName').textContent = WHO[G.who].name; show('play'); startQuestion(); });
+$('opts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.i); });
+$('nextBtn').addEventListener('click', next);
+$('againBtn').addEventListener('click', startGame);
+$('titleBtn').addEventListener('click', goTitle);
+$('homeBtn').addEventListener('click', () => { if (window.confirm(TX.quitQ)) goTitle(); });
+$('soundToggle').addEventListener('click', toggleSound);
+$('soundBtn').addEventListener('click', toggleSound);
+renderStart();
+</script>
+</body>
+</html>

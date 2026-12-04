@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>skgame — 親子で遊べる5つのミニゲーム</title>
-<meta name="description" content="スマホのブラウザでそのまま遊べる、親子向けのミニゲーム5本。どれが当たり？／タップしろ！／スペースドッジ／リズム駅伝／ドットファクトリー。">
+<title>skgame — 親子で遊べる6つのミニゲーム</title>
+<meta name="description" content="スマホのブラウザでそのまま遊べる、親子向けのミニゲーム6本（なりきりAIは大人向け）。どれが当たり？／タップしろ！／スペースドッジ／リズム駅伝／ドットファクトリー／なりきりAI。">
 <style>
   /* フォントはリポジトリ内に置き、Googleへ問い合わせない（使う文字だけに絞ったもの） */
   @font-face{font-family:'Anton';src:url('fonts/anton.woff2') format('woff2');font-display:swap;}
@@ -94,6 +94,7 @@
   .card .thumb img{width:100%;height:100%;object-fit:cover;object-position:top;}
   .card h3{font-size:26px;margin:20px 0 8px;}
   .tag{display:inline-block;font-size:13px;background:var(--sulfur);border-radius:var(--r-pill);padding:3px 10px;}
+  .tag.adult{background:var(--obsidian);color:var(--chalk);margin-left:4px;}
   .card p{color:var(--muted);margin:10px 0 16px;}
   .card-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
   .more{font-size:15px;}
@@ -142,7 +143,7 @@
   <div class="hero">
     <div class="wrap">
       <div class="play" aria-hidden="true">PLAY.</div>
-      <h1><span>親子で遊べる、</span><span>5つのミニゲーム。</span></h1>
+      <h1><span>親子で遊べる、</span><span>6つのミニゲーム。</span></h1>
       <p>スマホのブラウザでそのまま遊べます。ダウンロードもログインもいりません。</p>
       <a class="btn" href="#games">さっそく遊ぶ</a>
       <div class="hero-grid">
@@ -154,7 +155,7 @@
           <img src="img/fa-play.webp" alt="" width="560" height="1212">
         </div>
         <div class="stats">
-          <div class="stat"><span>ゲーム</span><b>5本</b></div>
+          <div class="stat"><span>ゲーム</span><b>6本</b></div>
           <div class="stat"><span>料金</span><b>0円</b></div>
           <div class="stat"><span>1プレイ</span><b>30秒〜</b></div>
         </div>
@@ -201,6 +202,13 @@
           <span class="tag">ものづくり</span>
           <p>タンクを作って、検査して、トラックで出荷。8ビット風の工場ゲーム。</p>
           <div class="card-actions"><a class="ghost" href="factory_game.html">遊ぶ →</a><a class="more" href="#factory">くわしく</a></div>
+        </article>
+        <article class="card">
+          <a class="thumb" href="ai_game.html"><img src="img/ai-play.webp" alt="なりきりAIのプレイ画面" width="560" height="1212" loading="lazy"></a>
+          <h3>なりきりAI</h3>
+          <span class="tag">なりきり</span><span class="tag adult">大人向け</span>
+          <p>AIになりきって質問に答えよう。人間っぽさがバレたらアウト。</p>
+          <div class="card-actions"><a class="ghost" href="ai_game.html">遊ぶ →</a><a class="more" href="#ai">くわしく</a></div>
         </article>
       </div>
     </div>
@@ -317,6 +325,25 @@
           <li>1日5台。日が進むとラインが速くなる</li>
         </ul>
         <a class="ghost" href="factory_game.html">遊ぶ →</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="ai">
+    <div class="wrap feature">
+      <div class="shots">
+        <img src="img/ai-play.webp" alt="回答の本文を選んでいる画面" width="560" height="1212" loading="lazy">
+        <img src="img/ai-judge.webp" alt="回答が人間っぽいと判定された画面" width="560" height="1212" loading="lazy">
+      </div>
+      <div>
+        <h2>なりきりAI <span class="tag adult">大人向け</span></h2>
+        <p class="lead">AIらしく、でも ポンコツにならずに。</p>
+        <ul class="points">
+          <li>質問に、書き出し・本文・しめの3つを選んで答える</li>
+          <li>人間っぽいと「疑い」、ロボっぽいと「ポンコツ」が上がる。どちらかが満タンでアウト</li>
+          <li>質問する人ごとに好みが違う。10問の評価点でランクが決まる</li>
+        </ul>
+        <a class="ghost" href="ai_game.html">遊ぶ →</a>
       </div>
     </div>
   </section>
